@@ -1285,6 +1285,10 @@ export class SnowplowGameEngine {
     this.pushSnapshot();
   }
 
+  public getBackup(): string {
+    return JSON.stringify(this.save);
+  }
+
   public resetAllProgress(): void {
     const keepUser = this.save.username;
     this.save = resetLocalSave();

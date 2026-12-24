@@ -6,12 +6,14 @@ import {
   GraphicsPreset,
   HudSnapshot,
   LightingMood,
-  SAVE_STORAGE_KEY,
 } from '../game/types';
+import { restoreBackup } from '../game/rules';
+import { saveUnavailable } from '../game/storage';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsModalProps {
   snap: HudSnapshot;
+  getBackup: () => string;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
   onSetRadioVolume: (v: number) => void;
   onResetProgress: () => void;
@@ -114,6 +116,7 @@ function SliderRow({
 
 export function SettingsModal({
   snap,
+  getBackup,
   onUpdateSettings,
   onSetRadioVolume,
   onResetProgress,
@@ -126,12 +129,12 @@ export function SettingsModal({
   const [importText, setImportText] = useState('');
   const [saveNotice, setSaveNotice] = useState('');
 
-  const handleExportSave = () => {
+  const handleExportSave = async () => {
     try {
-      const raw = window.localStorage.getItem(SAVE_STORAGE_KEY) || '{}';
+      const raw = getBackup();
       const encoded = btoa(unescape(encodeURIComponent(raw)));
       if (navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(encoded);
+        await navigator.clipboard.writeText(encoded);
         setSaveNotice('Backup copied to clipboard.');
       } else {
         setSaveNotice('Clipboard unavailable.');
@@ -149,8 +152,10 @@ export function SettingsModal({
     }
     try {
       const decoded = decodeURIComponent(escape(atob(pasted)));
-      JSON.parse(decoded);
-      window.localStorage.setItem(SAVE_STORAGE_KEY, decoded);
+      if (!restoreBackup(decoded)) {
+        setSaveNotice('Storage unavailable. Backup was not restored.');
+        return;
+      }
       window.location.reload();
     } catch {
       setSaveNotice('Invalid backup code.');
@@ -429,6 +434,9 @@ export function SettingsModal({
                   <PWAInstallButton />
                 </div>
 
+                {saveUnavailable() && (
+                  <p role="status">Autosave unavailable. Copy a backup before leaving.</p>
+                )}
                 {importOpen && (
                   <div className="flex items-center gap-2">
                     <input

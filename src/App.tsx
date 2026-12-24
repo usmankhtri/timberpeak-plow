@@ -144,19 +144,17 @@ function GameShell() {
   const [snap, setSnap] = useState<HudSnapshot>(INITIAL_SNAPSHOT);
   const [user, setUser] = useState<FirebaseUser | null>(null);
 
-  useEffect(() => {
-    usernameRef.current = snap.username;
-  }, [snap.username]);
-
   // Initialize Firebase connection check & auth listener
   useEffect(() => {
     void testConnection();
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setUser(fbUser);
+      usernameRef.current = '';
       if (fbUser && fbUser.emailVerified) {
         try {
           const profile = await loadPlayerProfile(fbUser.uid);
-          if (profile) {
+          if (profile && auth.currentUser?.uid === fbUser.uid) {
+            usernameRef.current = profile.username;
             engineRef.current?.applyCloudProgress(profile);
           }
         } catch {
@@ -382,6 +380,7 @@ function GameShell() {
 
       {!snap.webglError && snap.phase === 'settings' && (
         <SettingsModal
+          getBackup={() => engineRef.current!.getBackup()}
           snap={snap}
           onUpdateSettings={(partial) => engineRef.current?.updateSettings(partial)}
           onSetRadioVolume={(v) => engineRef.current?.setRadioVolume(v)}
@@ -403,7 +402,11 @@ function GameShell() {
         <AccountModal
           snap={snap}
           user={user}
-          onProfileSynced={(profile) => engineRef.current?.applyCloudProgress(profile)}
+          onProfileSynced={(profile) => {
+            if (auth.currentUser?.uid !== profile.ownerId) return;
+            usernameRef.current = profile.username;
+            engineRef.current?.applyCloudProgress(profile);
+          }}
           onClose={() => engineRef.current?.closeOverlayModal()}
         />
       )}

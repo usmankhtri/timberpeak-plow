@@ -9,7 +9,6 @@ import {
   PlowStats,
   RigId,
   SAVE_SCHEMA_VERSION,
-  SAVE_STORAGE_KEY,
   SaveData,
   ShiftSummary,
   TruckState,
@@ -20,6 +19,8 @@ import {
   WORLD_PLAYABLE_RADIUS,
 } from './types';
 import { CIRCLE_COLLIDERS, RECT_COLLIDERS, SPAWN_POINT } from './townLayout';
+import { protectProgress, readProgress, writeProgress } from './storage';
+import { getContractDef } from './contracts';
 import { FLEET_RIGS, getRigDef } from './fleet';
 import { createInitialQuests, getTodayKey } from './missions';
 
@@ -937,109 +938,139 @@ export function evaluateShiftEnd(
 
 export function loadSaveData(): SaveData {
   try {
-    const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
-    if (!raw) return createDefaultSave();
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const defSet = createDefaultSettings();
-    const ps = parsed.settings;
-    return {
-      saveVersion: SAVE_SCHEMA_VERSION,
-      cash: numOr(parsed.cash, 0),
-      lifetimeCash: numOr(parsed.lifetimeCash, 0),
-      totalSnowCleared: numOr(parsed.totalSnowCleared, 0),
-      rebirths: numOr(parsed.rebirths, 0),
-      xp: numOr(parsed.xp, 0),
-      level: Math.max(1, numOr(parsed.level, 1)),
-      bestScore: numOr(parsed.bestScore, 0),
-      stormLevel: Math.max(1, numOr(parsed.stormLevel, 1)),
-      siloStored: numOr(parsed.siloStored, 0),
-      muted: Boolean(parsed.muted),
-      mood: parsed.mood === 'noon' || parsed.mood === 'dusk' ? parsed.mood : 'golden',
-      radioStationIndex: Math.max(0, Math.min(2, numOr(parsed.radioStationIndex, 0))),
-      radioPlaying: typeof parsed.radioPlaying === 'boolean' ? parsed.radioPlaying : true,
-      radioVolume: clampUnit(parsed.radioVolume, 0.55),
-      username: typeof parsed.username === 'string' ? parsed.username.slice(0, 16) : '',
-      settings: {
-        graphicsPreset:
-          ps?.graphicsPreset === 'low' ||
-          ps?.graphicsPreset === 'balanced' ||
-          ps?.graphicsPreset === 'high' ||
-          ps?.graphicsPreset === 'ultra' ||
-          ps?.graphicsPreset === 'auto'
-            ? ps.graphicsPreset
-            : defSet.graphicsPreset,
-        cameraMode:
-          ps?.cameraMode === 'chase' ||
-          ps?.cameraMode === 'hood' ||
-          ps?.cameraMode === 'drone' ||
-          ps?.cameraMode === 'iso'
-            ? ps.cameraMode
-            : defSet.cameraMode,
-        mood: ps?.mood === 'noon' || ps?.mood === 'dusk' || ps?.mood === 'golden' ? ps.mood : defSet.mood,
-        difficulty: ps?.difficulty === 'hardcore' ? 'hardcore' : 'standard',
-        trafficDensity:
-          ps?.trafficDensity === 'off' || ps?.trafficDensity === 'busy' || ps?.trafficDensity === 'light'
-            ? ps.trafficDensity
-            : defSet.trafficDensity,
-        bloomEnabled: typeof ps?.bloomEnabled === 'boolean' ? ps.bloomEnabled : defSet.bloomEnabled,
-        showSellArrow: typeof ps?.showSellArrow === 'boolean' ? ps.showSellArrow : defSet.showSellArrow,
-        showMinimap: typeof ps?.showMinimap === 'boolean' ? ps.showMinimap : defSet.showMinimap,
-        floatingPopups: typeof ps?.floatingPopups === 'boolean' ? ps.floatingPopups : defSet.floatingPopups,
-        fovOffset:
-          typeof ps?.fovOffset === 'number' && Number.isFinite(ps.fovOffset)
-            ? Math.max(-8, Math.min(12, Math.round(ps.fovOffset)))
-            : defSet.fovOffset,
-        masterVolume: clampUnit(ps?.masterVolume, defSet.masterVolume),
-        sfxVolume: clampUnit(ps?.sfxVolume, defSet.sfxVolume),
-        steerSensitivity:
-          typeof ps?.steerSensitivity === 'number' && Number.isFinite(ps.steerSensitivity)
-            ? Math.max(0.6, Math.min(1.5, ps.steerSensitivity))
-            : defSet.steerSensitivity,
-        invertReverse: Boolean(ps?.invertReverse),
-        autoUnstuck: typeof ps?.autoUnstuck === 'boolean' ? ps.autoUnstuck : defSet.autoUnstuck,
-        fallingSnow: typeof ps?.fallingSnow === 'boolean' ? ps.fallingSnow : defSet.fallingSnow,
-        cameraShake: clampUnit(ps?.cameraShake, defSet.cameraShake),
-        reducedMotion: typeof ps?.reducedMotion === 'boolean' ? ps.reducedMotion : defSet.reducedMotion,
-        highContrast: typeof ps?.highContrast === 'boolean' ? ps.highContrast : defSet.highContrast,
-        colorblindMode: typeof ps?.colorblindMode === 'boolean' ? ps.colorblindMode : defSet.colorblindMode,
-        audioSubtitles: typeof ps?.audioSubtitles === 'boolean' ? ps.audioSubtitles : defSet.audioSubtitles,
-        tvSafeMargin: typeof ps?.tvSafeMargin === 'boolean' ? ps.tvSafeMargin : defSet.tvSafeMargin,
-      },
-      upgrades: {
-        blade: clampLvl(parsed.upgrades?.blade),
-        engine: clampLvl(parsed.upgrades?.engine),
-        tires: clampLvl(parsed.upgrades?.tires),
-        chains: clampLvl(parsed.upgrades?.chains),
-        hydraulics: clampLvl(parsed.upgrades?.hydraulics),
-        hopper: clampLvl(parsed.upgrades?.hopper),
-        compressor: clampLvl(parsed.upgrades?.compressor),
-        silo: clampLvl(parsed.upgrades?.silo),
-        heater: clampLvl(parsed.upgrades?.heater),
-        tower_thermal: clampLvl(parsed.upgrades?.tower_thermal),
-        tower_salt: clampLvl(parsed.upgrades?.tower_salt),
-        tower_radar: clampLvl(parsed.upgrades?.tower_radar),
-        tower_silo: clampLvl(parsed.upgrades?.tower_silo),
-        salt: clampLvl(parsed.upgrades?.salt),
-        melter: clampLvl(parsed.upgrades?.melter),
-        magnet: clampLvl(parsed.upgrades?.magnet),
-        turbo: clampLvl(parsed.upgrades?.turbo),
-        taxbreak: clampLvl(parsed.upgrades?.taxbreak),
-      },
-      unlockedRigs: sanitizeUnlockedRigs(parsed.unlockedRigs),
-      activeRig: sanitizeActiveRig(parsed.activeRig, sanitizeUnlockedRigs(parsed.unlockedRigs)),
-      activeContractId: typeof parsed.activeContractId === 'string' && parsed.activeContractId ? parsed.activeContractId : 'village_rush',
-      completedContracts: Array.isArray(parsed.completedContracts)
-        ? parsed.completedContracts.filter((x): x is string => typeof x === 'string')
-        : [],
-      quests: parsed.questDay === getTodayKey() && Array.isArray(parsed.quests) && parsed.quests.length > 0
-        ? parsed.quests
-        : createInitialQuests(),
-      questDay: getTodayKey(),
-      lastSeenAt: typeof parsed.lastSeenAt === 'number' && Number.isFinite(parsed.lastSeenAt) ? parsed.lastSeenAt : Date.now(),
-    };
+    const raw = readProgress();
+    return raw === null ? createDefaultSave() : parseSave(raw);
   } catch {
+    protectProgress();
     return createDefaultSave();
   }
+}
+
+export function parseSave(raw: string): SaveData {
+  const parsed: Partial<SaveData> = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+      (parsed.saveVersion !== undefined && (!Number.isInteger(parsed.saveVersion) || parsed.saveVersion > SAVE_SCHEMA_VERSION)) ||
+      !['cash', 'level', 'lifetimeCash', 'upgrades'].some(key => Object.hasOwn(parsed, key))) {
+    throw new Error('Unrecognized save');
+  }
+  const quests = createInitialQuests();
+  if (parsed.questDay === getTodayKey() && Array.isArray(parsed.quests)) {
+    for (const quest of quests) {
+      const saved = parsed.quests.find(q => q?.id === quest.id);
+      if (!saved) continue;
+      quest.progress = Math.min(quest.target, amountOrZero(saved.progress));
+      quest.claimed = saved.claimed === true;
+    }
+  }
+  const defSet = createDefaultSettings();
+  const ps = parsed.settings;
+  return {
+    saveVersion: SAVE_SCHEMA_VERSION,
+    cash: amountOrZero(parsed.cash),
+    lifetimeCash: amountOrZero(parsed.lifetimeCash),
+    totalSnowCleared: amountOrZero(parsed.totalSnowCleared),
+    rebirths: numOr(parsed.rebirths, 0),
+    xp: Math.min(100_000_000, numOr(parsed.xp, 0)),
+    level: Math.max(1, numOr(parsed.level, 1)),
+    bestScore: numOr(parsed.bestScore, 0),
+    stormLevel: Math.max(1, numOr(parsed.stormLevel, 1)),
+    siloStored: amountOrZero(parsed.siloStored),
+    muted: Boolean(parsed.muted),
+    mood: parsed.mood === 'noon' || parsed.mood === 'dusk' ? parsed.mood : 'golden',
+    radioStationIndex: Math.max(0, Math.min(2, numOr(parsed.radioStationIndex, 0))),
+    radioPlaying: typeof parsed.radioPlaying === 'boolean' ? parsed.radioPlaying : true,
+    radioVolume: clampUnit(parsed.radioVolume, 0.55),
+    username: typeof parsed.username === 'string' ? parsed.username.slice(0, 16) : '',
+    settings: {
+      graphicsPreset:
+        ps?.graphicsPreset === 'low' ||
+        ps?.graphicsPreset === 'balanced' ||
+        ps?.graphicsPreset === 'high' ||
+        ps?.graphicsPreset === 'ultra' ||
+        ps?.graphicsPreset === 'auto'
+          ? ps.graphicsPreset
+          : defSet.graphicsPreset,
+      cameraMode:
+        ps?.cameraMode === 'chase' ||
+        ps?.cameraMode === 'hood' ||
+        ps?.cameraMode === 'drone' ||
+        ps?.cameraMode === 'iso'
+          ? ps.cameraMode
+          : defSet.cameraMode,
+      mood: ps?.mood === 'noon' || ps?.mood === 'dusk' || ps?.mood === 'golden' ? ps.mood : defSet.mood,
+      difficulty: ps?.difficulty === 'hardcore' ? 'hardcore' : 'standard',
+      trafficDensity:
+        ps?.trafficDensity === 'off' || ps?.trafficDensity === 'busy' || ps?.trafficDensity === 'light'
+          ? ps.trafficDensity
+          : defSet.trafficDensity,
+      bloomEnabled: typeof ps?.bloomEnabled === 'boolean' ? ps.bloomEnabled : defSet.bloomEnabled,
+      showSellArrow: typeof ps?.showSellArrow === 'boolean' ? ps.showSellArrow : defSet.showSellArrow,
+      showMinimap: typeof ps?.showMinimap === 'boolean' ? ps.showMinimap : defSet.showMinimap,
+      floatingPopups: typeof ps?.floatingPopups === 'boolean' ? ps.floatingPopups : defSet.floatingPopups,
+      fovOffset:
+        typeof ps?.fovOffset === 'number' && Number.isFinite(ps.fovOffset)
+          ? Math.max(-8, Math.min(12, Math.round(ps.fovOffset)))
+          : defSet.fovOffset,
+      masterVolume: clampUnit(ps?.masterVolume, defSet.masterVolume),
+      sfxVolume: clampUnit(ps?.sfxVolume, defSet.sfxVolume),
+      steerSensitivity:
+        typeof ps?.steerSensitivity === 'number' && Number.isFinite(ps.steerSensitivity)
+          ? Math.max(0.6, Math.min(1.5, ps.steerSensitivity))
+          : defSet.steerSensitivity,
+      invertReverse: Boolean(ps?.invertReverse),
+      autoUnstuck: typeof ps?.autoUnstuck === 'boolean' ? ps.autoUnstuck : defSet.autoUnstuck,
+      fallingSnow: typeof ps?.fallingSnow === 'boolean' ? ps.fallingSnow : defSet.fallingSnow,
+      cameraShake: clampUnit(ps?.cameraShake, defSet.cameraShake),
+      reducedMotion: typeof ps?.reducedMotion === 'boolean' ? ps.reducedMotion : defSet.reducedMotion,
+      highContrast: typeof ps?.highContrast === 'boolean' ? ps.highContrast : defSet.highContrast,
+      colorblindMode: typeof ps?.colorblindMode === 'boolean' ? ps.colorblindMode : defSet.colorblindMode,
+      audioSubtitles: typeof ps?.audioSubtitles === 'boolean' ? ps.audioSubtitles : defSet.audioSubtitles,
+      tvSafeMargin: typeof ps?.tvSafeMargin === 'boolean' ? ps.tvSafeMargin : defSet.tvSafeMargin,
+    },
+    upgrades: {
+      blade: clampLvl(parsed.upgrades?.blade),
+      engine: clampLvl(parsed.upgrades?.engine),
+      tires: clampLvl(parsed.upgrades?.tires),
+      chains: clampLvl(parsed.upgrades?.chains),
+      hydraulics: clampLvl(parsed.upgrades?.hydraulics),
+      hopper: clampLvl(parsed.upgrades?.hopper),
+      compressor: clampLvl(parsed.upgrades?.compressor),
+      silo: clampLvl(parsed.upgrades?.silo),
+      heater: clampLvl(parsed.upgrades?.heater),
+      tower_thermal: clampLvl(parsed.upgrades?.tower_thermal),
+      tower_salt: clampLvl(parsed.upgrades?.tower_salt),
+      tower_radar: clampLvl(parsed.upgrades?.tower_radar),
+      tower_silo: clampLvl(parsed.upgrades?.tower_silo),
+      salt: clampLvl(parsed.upgrades?.salt),
+      melter: clampLvl(parsed.upgrades?.melter),
+      magnet: clampLvl(parsed.upgrades?.magnet),
+      turbo: clampLvl(parsed.upgrades?.turbo),
+      taxbreak: clampLvl(parsed.upgrades?.taxbreak),
+    },
+    unlockedRigs: sanitizeUnlockedRigs(parsed.unlockedRigs),
+    activeRig: sanitizeActiveRig(parsed.activeRig, sanitizeUnlockedRigs(parsed.unlockedRigs)),
+    activeContractId: getContractDef(parsed.activeContractId ?? '').id,
+    completedContracts: Array.isArray(parsed.completedContracts)
+      ? parsed.completedContracts.filter((x): x is string => typeof x === 'string')
+      : [],
+    quests,
+    questDay: getTodayKey(),
+    lastSeenAt: typeof parsed.lastSeenAt === 'number' && Number.isFinite(parsed.lastSeenAt) ? parsed.lastSeenAt : Date.now(),
+  };
+}
+
+export function restoreBackup(raw: string): boolean {
+  const data = JSON.parse(raw);
+  if (!Number.isFinite(data?.cash) || data.cash < 0 || !data.upgrades ||
+      typeof data.upgrades !== 'object' || Array.isArray(data.upgrades) ||
+      !UPGRADE_DEFS.some(u => Number.isFinite(data.upgrades[u.id]))) {
+    throw new Error('Incomplete backup');
+  }
+  return writeProgress(JSON.stringify(parseSave(raw)), 'restore');
+}
+
+function amountOrZero(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER ? v : 0;
 }
 
 const VALID_RIG_IDS: ReadonlySet<string> = new Set(FLEET_RIGS.map((r) => r.id));
@@ -1059,22 +1090,18 @@ function sanitizeActiveRig(input: unknown, unlocked: RigId[]): RigId {
   return 'pickup';
 }
 
-export function persistSaveData(save: SaveData): void {
-  try {
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-  } catch {
-    // ignore storage limits / incognito
-  }
+export function persistSaveData(save: SaveData): boolean {
+  return writeProgress(JSON.stringify(save));
 }
 
 export function resetLocalSave(): SaveData {
   const fresh = createDefaultSave();
-  persistSaveData(fresh);
+  writeProgress(JSON.stringify(fresh), 'reset');
   return fresh;
 }
 
 function numOr(v: unknown, fallback: number): number {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : fallback;
+  return typeof v === 'number' && Number.isFinite(v) && v <= Number.MAX_SAFE_INTEGER ? Math.max(0, Math.floor(v)) : fallback;
 }
 
 function clampUnit(v: unknown, fallback: number): number {

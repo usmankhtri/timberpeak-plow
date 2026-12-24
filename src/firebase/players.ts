@@ -7,7 +7,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  updateDoc,
+  writeBatch,
   where,
 } from 'firebase/firestore';
 import { signInWithPopup, signOut } from 'firebase/auth';
@@ -70,27 +70,33 @@ export async function signOutPlayer() {
 }
 
 export async function loadPlayerProfile(uid: string): Promise<CloudPlayerProfile | null> {
-  const path = `players/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'players', uid));
     if (!snap.exists()) return null;
-    return snap.data() as CloudPlayerProfile;
+    const data = snap.data();
+    if (data.ownerId !== uid || typeof data.username !== 'string' || !validateUsernameFormat(data.username).ok) return null;
+    return {
+      ownerId: uid, username: data.username, usernameLower: data.username.toLowerCase(),
+      cash: clampNum(data.cash, 1e11), lifetimeCash: clampNum(data.lifetimeCash, 1e12),
+      rebirths: clampNum(data.rebirths, 1e4), level: Math.max(1, clampNum(data.level, 1e4)),
+      xp: clampNum(data.xp, 1e8), stormLevel: Math.max(1, clampNum(data.stormLevel, 1e4)),
+      bestScore: clampNum(data.bestScore, 1e11), totalSnowCleared: clampNum(data.totalSnowCleared, 1e9),
+    };
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+    handleFirestoreError(error, OperationType.GET);
   }
 }
 
 export async function isUsernameAvailable(raw: string, currentUid?: string | null): Promise<boolean> {
   const check = validateUsernameFormat(raw);
   if (!check.ok) return false;
-  const path = `usernames/${check.lower}`;
   try {
     const snap = await getDoc(doc(db, 'usernames', check.lower));
     if (!snap.exists()) return true;
     const data = snap.data() as { uid?: string };
     return Boolean(currentUid && data.uid === currentUid);
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+    handleFirestoreError(error, OperationType.GET);
   }
 }
 
@@ -134,10 +140,9 @@ export async function claimUsernameAndSyncProfile(
       const playerRef = doc(db, 'players', uid);
       const boardRef = doc(db, 'leaderboard', uid);
 
-      const [claimSnap, playerSnap, boardSnap] = await Promise.all([
+      const [claimSnap, playerSnap] = await Promise.all([
         tx.get(claimRef),
         tx.get(playerRef),
-        tx.get(boardRef),
       ]);
 
       if (claimSnap.exists() && claimSnap.data()?.uid !== uid) {
@@ -214,20 +219,8 @@ export async function claimUsernameAndSyncProfile(
         updatedAt: serverTimestamp(),
       };
 
-      if (boardSnap.exists()) {
-        tx.update(boardRef, {
-          username: boardPayload.username,
-          usernameLower: boardPayload.usernameLower,
-          rebirths: boardPayload.rebirths,
-          level: boardPayload.level,
-          bestScore: boardPayload.bestScore,
-          lifetimeCash: boardPayload.lifetimeCash,
-          totalSnowCleared: boardPayload.totalSnowCleared,
-          updatedAt: serverTimestamp(),
-        });
-      } else {
-        tx.set(boardRef, boardPayload);
-      }
+      // A missing board row cannot satisfy the public-read rule. Upsert it without a read.
+      tx.set(boardRef, boardPayload, { merge: true });
 
       savedProfile = {
         ownerId: uid,
@@ -249,7 +242,7 @@ export async function claimUsernameAndSyncProfile(
     if (error instanceof Error && error.message === 'USERNAME_TAKEN') {
       return { ok: false, error: 'That username is already taken. Try another!' };
     }
-    handleFirestoreError(error, OperationType.WRITE, `players/${uid}`);
+    handleFirestoreError(error, OperationType.WRITE);
   }
 }
 
@@ -277,35 +270,28 @@ export async function pushCloudProgress(
   };
 
   try {
-    await Promise.all([
-      updateDoc(doc(db, 'players', uid), {
-        ...safe,
-        updatedAt: serverTimestamp(),
-      }),
-      updateDoc(doc(db, 'leaderboard', uid), {
-        username: safe.username,
-        usernameLower: safe.usernameLower,
-        rebirths: safe.rebirths,
-        level: safe.level,
-        bestScore: safe.bestScore,
-        lifetimeCash: safe.lifetimeCash,
-        totalSnowCleared: safe.totalSnowCleared,
-        updatedAt: serverTimestamp(),
-      }),
-    ]);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'players', uid), { ...safe, updatedAt: serverTimestamp() });
+    batch.set(doc(db, 'leaderboard', uid), {
+      ownerId: uid, isPublic: true,
+      username: safe.username, usernameLower: safe.usernameLower,
+      rebirths: safe.rebirths, level: safe.level, bestScore: safe.bestScore,
+      lifetimeCash: safe.lifetimeCash, totalSnowCleared: safe.totalSnowCleared,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    await batch.commit();
   } catch (error) {
     // Non-fatal during gameplay if user hasn't claimed username yet or is offline
     if (error instanceof Error && error.message.toLowerCase().includes('not-found')) return;
-    handleFirestoreError(error, OperationType.UPDATE, `players/${uid}`);
+    handleFirestoreError(error, OperationType.UPDATE);
   }
 }
 
 export type LeaderboardSort = 'lifetimeCash' | 'rebirths' | 'bestScore' | 'totalSnowCleared';
 
 export async function fetchLeaderboard(sortBy: LeaderboardSort = 'lifetimeCash'): Promise<LeaderboardRow[]> {
-  const path = 'leaderboard';
   try {
-    const q = query(collection(db, path), where('isPublic', '==', true), limit(50));
+    const q = query(collection(db, 'leaderboard'), where('isPublic', '==', true), limit(50));
     const snap = await getDocs(q);
     const rows: LeaderboardRow[] = [];
     snap.forEach((d) => {
@@ -328,6 +314,6 @@ export async function fetchLeaderboard(sortBy: LeaderboardSort = 'lifetimeCash')
     });
     return rows.slice(0, 25);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    handleFirestoreError(error, OperationType.LIST);
   }
 }
