@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
   }
   return {
     base: './',
+    publicDir: standalone ? 'public' : false,
     define: { __PLATFORM__: JSON.stringify(standalone ? 'standalone' : mode) },
     build: { outDir, minify: 'oxc' },
     plugins: [

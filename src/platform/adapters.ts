@@ -7,6 +7,7 @@ type Lifecycle = { gameplayStart(): void; gameplayStop(): void };
 type Crazy = {
   init(): Promise<void>;
   environment: string;
+  user?: { systemInfo?: { device?: { type: PlatformAdapter['device'] } } };
   game: Lifecycle & {
     loadingStart(): void;
     loadingStop(): void;
@@ -77,6 +78,7 @@ export async function crazyGames(host: HostControls): Promise<PlatformAdapter> {
   game.addSettingsChangeListener(settings);
   game.loadingStart();
   const adapter: PlatformAdapter = {
+    device: sdk.user?.systemInfo?.device?.type,
     ready: () => game.loadingStop(),
     gameplay: gameplay(game),
   };

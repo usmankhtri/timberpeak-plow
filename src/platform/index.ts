@@ -6,7 +6,9 @@ declare global {
   const __PLATFORM__: 'standalone' | 'portal' | 'poki' | 'crazygames' | 'crazygames-full' | 'gamepix' | 'gamedistribution';
 }
 
-export const platform = new PlatformManager();
+export const platform = new PlatformManager(
+  __PLATFORM__ === 'poki' && navigator.maxTouchPoints > 1 ? 'tablet' : undefined,
+);
 
 export async function initializePlatform() {
   if (__PLATFORM__ === 'poki') await platform.connect(poki);

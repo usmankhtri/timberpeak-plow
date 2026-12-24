@@ -5,7 +5,7 @@ export interface DeviceEnv {
   hasConnectedGamepad: boolean;
 }
 
-export function detectInitialInputDevice(env?: DeviceEnv): InputDeviceKind {
+export function detectInitialInputDevice(env?: DeviceEnv, device?: 'desktop' | 'tablet' | 'mobile'): InputDeviceKind {
   if (env) {
     if (env.hasConnectedGamepad) return 'gamepad';
     if (env.coarsePointerNoHover) return 'touch';
@@ -27,10 +27,11 @@ export function detectInitialInputDevice(env?: DeviceEnv): InputDeviceKind {
     // ignore permission errors in sandboxed iframes
   }
   if (hasConnectedGamepad) return 'gamepad';
+  if (device) return device === 'desktop' ? 'keyboard' : 'touch';
   const coarsePointerNoHover =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse) and (hover: none)').matches;
-  return coarsePointerNoHover || navigator.maxTouchPoints > 1 ? 'touch' : 'keyboard';
+  return coarsePointerNoHover ? 'touch' : 'keyboard';
 }
 
 export function getFooterControlsHint(inputDevice: InputDeviceKind): string | null {

@@ -8,6 +8,7 @@ export interface HostControls {
 
 export interface PlatformAdapter {
   store?: SaveStore;
+  device?: 'desktop' | 'tablet' | 'mobile';
   loading?(percent: number): void;
   ready?(): void | Promise<unknown>;
   gameplay?(playing: boolean): void;
@@ -28,6 +29,8 @@ function notify(fn: () => unknown) {
 }
 
 export class PlatformManager {
+  constructor(private readonly deviceHint?: PlatformAdapter['device']) {}
+
   private hostPaused = false;
   private inBreak = false;
   private requestedPlay = false;
@@ -41,6 +44,7 @@ export class PlatformManager {
   get blocked() { return this.hostPaused || this.inBreak; }
   get muted() { return this.blocked || this.hostMuted; }
   get store() { return this.adapter.store; }
+  get device() { return this.adapter.device ?? this.deviceHint; }
 
   async connect(factory: (host: HostControls) => Promise<PlatformAdapter>) {
     let active = true;

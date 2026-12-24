@@ -1,3 +1,4 @@
+import { AutoResolution } from './autoResolution';
 import { platform } from '../platform';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -192,6 +193,7 @@ export class SnowplowGameEngine {
 
   private renderer!: THREE.WebGLRenderer;
   private environment?: THREE.WebGLRenderTarget;
+  private readonly autoResolution = new AutoResolution();
   private redraw = true;
   private gamepadDenied = false;
   private scene!: THREE.Scene;
@@ -261,7 +263,7 @@ export class SnowplowGameEngine {
   private lastBeamOpacity = 0.14;
   private saveLastSeenTimer = 0;
   private gamepadActive = false;
-  private inputDevice: InputDeviceKind = detectInitialInputDevice();
+  private inputDevice: InputDeviceKind = detectInitialInputDevice(undefined, platform.device);
   private audioCaption = '';
   private audioCaptionTimer = 0;
   private readonly gamepadBtnLatch = new Set<number>();
@@ -345,7 +347,7 @@ export class SnowplowGameEngine {
 
     this.emitLoading(25, 'Shaping Timberpeak Valley...');
     try {
-      const wParam = new URLSearchParams(window.location.search).get('weather');
+      const wParam = __PLATFORM__ === 'standalone' ? new URLSearchParams(window.location.search).get('weather') : null;
       if (wParam === 'sunny' || wParam === 'light_snow' || wParam === 'overcast' || wParam === 'blizzard') {
         setWeatherImmediate(this.weather, wParam);
       }
@@ -608,6 +610,7 @@ export class SnowplowGameEngine {
     const dpr =
       tier === 'low' ? 1 : tier === 'balanced' ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2.0);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : dpr);
+    this.autoResolution.reset(this.renderer.getPixelRatio());
 
     // Visibly distinct shadows, point lights, halo sprites, snow density, fog, exposure & bloom
     const shadowsOn = !this.isSoftwareGl && tier !== 'low';
@@ -774,10 +777,9 @@ export class SnowplowGameEngine {
   private handleContextRestored = (): void => {
     this.createEnvironment();
     this.webglError = false;
-    this.handleFocus();
+    this.syncPlatform();
     this.applyGraphicsPreset(this.save.settings.graphicsPreset);
     this.pushSnapshot();
-    this.scheduleNextFrame();
   };
 
   private handleWheel = (e: WheelEvent): void => {
@@ -803,7 +805,7 @@ export class SnowplowGameEngine {
     if (this.gamepadActive) this.refreshInputState();
     this.gamepadActive = false;
     this.gamepadBtnLatch.clear();
-    const fallback = detectInitialInputDevice();
+    const fallback = detectInitialInputDevice(undefined, platform.device);
     if (this.inputDevice !== fallback) {
       this.inputDevice = fallback;
       this.pushSnapshot();
@@ -1659,6 +1661,7 @@ export class SnowplowGameEngine {
   private setPhase(next: GamePhase): void {
     if (next === 'playing' && document.hidden) next = 'paused';
     this.phase = next;
+    this.autoResolution.clearSample();
     platform.playing(next === 'playing');
     document.body.dataset.state =
       next === 'title' ? 'title' : next === 'playing' ? 'playing' : next === 'summary' ? 'gameover' : 'paused';
@@ -1706,7 +1709,12 @@ export class SnowplowGameEngine {
     this.frameId = 0;
     if (this.disposed || this.webglError || platform.blocked || document.hidden) return;
     const now = performance.now();
-    const dt = Math.min(Math.max((now - this.lastTimestamp) / 1000, 0.001), 0.05);
+    const frameSeconds = (now - this.lastTimestamp) / 1000;
+    const dt = Math.min(Math.max(frameSeconds, 0.001), 0.05);
+    if (this.phase === 'playing' && this.save.settings.graphicsPreset === 'auto' && !this.isSoftwareGl) {
+      const ratio = this.autoResolution.sample(frameSeconds, this.renderer.getPixelRatio());
+      if (ratio !== undefined) this.renderer.setPixelRatio(ratio);
+    }
     this.lastTimestamp = now;
     this.pollGamepad();
     if (platform.blocked) return;
