@@ -34,9 +34,9 @@ export function AccountModal({ snap, user, onProfileSynced, onClose }: AccountMo
       await signInPlayerWithGoogle();
       setStatusKind('ok');
       setStatusMsg('Signed in! Claim your unique driver username below.');
-    } catch (err) {
+    } catch {
       setStatusKind('err');
-      setStatusMsg(err instanceof Error ? err.message : 'Sign-in cancelled or blocked.');
+      setStatusMsg('Sign-in cancelled or blocked.');
     } finally {
       setBusy(false);
     }
@@ -48,6 +48,9 @@ export function AccountModal({ snap, user, onProfileSynced, onClose }: AccountMo
       await signOutPlayer();
       setStatusKind('info');
       setStatusMsg('Signed out. Local progress remains saved.');
+    } catch {
+      setStatusKind('err');
+      setStatusMsg('Sign-out failed. Please try again.');
     } finally {
       setBusy(false);
     }

@@ -951,7 +951,8 @@ export function parseSave(raw: string): SaveData {
   const parsed: Partial<SaveData> = JSON.parse(raw);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
       (parsed.saveVersion !== undefined && (!Number.isInteger(parsed.saveVersion) || parsed.saveVersion > SAVE_SCHEMA_VERSION)) ||
-      !['cash', 'level', 'lifetimeCash', 'upgrades'].some(key => Object.hasOwn(parsed, key))) {
+      (![parsed.cash, parsed.level, parsed.lifetimeCash].some(Number.isFinite) &&
+       !UPGRADE_DEFS.some(u => Number.isFinite(parsed.upgrades?.[u.id])))) {
     throw new Error('Unrecognized save');
   }
   const quests = createInitialQuests();
@@ -964,6 +965,7 @@ export function parseSave(raw: string): SaveData {
     }
   }
   const defSet = createDefaultSettings();
+  const unlockedRigs = sanitizeUnlockedRigs(parsed.unlockedRigs);
   const ps = parsed.settings;
   return {
     saveVersion: SAVE_SCHEMA_VERSION,
@@ -1048,8 +1050,8 @@ export function parseSave(raw: string): SaveData {
       turbo: clampLvl(parsed.upgrades?.turbo),
       taxbreak: clampLvl(parsed.upgrades?.taxbreak),
     },
-    unlockedRigs: sanitizeUnlockedRigs(parsed.unlockedRigs),
-    activeRig: sanitizeActiveRig(parsed.activeRig, sanitizeUnlockedRigs(parsed.unlockedRigs)),
+    unlockedRigs,
+    activeRig: sanitizeActiveRig(parsed.activeRig, unlockedRigs),
     activeContractId: getContractDef(parsed.activeContractId ?? '').id,
     completedContracts: Array.isArray(parsed.completedContracts)
       ? parsed.completedContracts.filter((x): x is string => typeof x === 'string')
@@ -1062,7 +1064,7 @@ export function parseSave(raw: string): SaveData {
 
 export function restoreBackup(raw: string): boolean {
   const data = JSON.parse(raw);
-  if (!Number.isFinite(data?.cash) || data.cash < 0 || !data.upgrades ||
+  if (!Number.isFinite(data?.cash) || data.cash < 0 || data.cash > Number.MAX_SAFE_INTEGER || !data.upgrades ||
       typeof data.upgrades !== 'object' || Array.isArray(data.upgrades) ||
       !UPGRADE_DEFS.some(u => Number.isFinite(data.upgrades[u.id]))) {
     throw new Error('Incomplete backup');

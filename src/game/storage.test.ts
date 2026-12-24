@@ -27,7 +27,7 @@ test('blocked reads and quota failures do not crash or overwrite progress', () =
 });
 
 test('corrupt and future data survive autosave, invalid import and unload after restore', () => {
-  for (const raw of ['{', 'null', '{}', '{"cash":55,"saveVersion":999}']) {
+  for (const raw of ['{', 'null', '{}', '{"cash":"bad"}', '{"cash":55,"saveVersion":999}']) {
     let stored = raw;
     useSaveStore({ getItem: () => stored, setItem: (_, value) => { stored = value; } });
     const fresh = loadSaveData();
