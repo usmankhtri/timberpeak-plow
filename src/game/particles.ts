@@ -252,6 +252,7 @@ export class ParticleSystem {
 
     // Update weather-driven falling snow flakes wrapped smoothly around the truck/camera
     const activeCount = Math.max(0, Math.min(FALL_COUNT, Math.round(FALL_COUNT * weatherFallRatio)));
+    if (!activeCount && !this.snowFallPoints.visible) return;
     const fallGeo = this.snowFallPoints.geometry;
     fallGeo.setDrawRange(0, activeCount);
     this.snowFallUniforms.uSize.value = snowSize;
@@ -280,7 +281,11 @@ export class ParticleSystem {
       this.fallPositions[i * 3 + 1] = y;
       this.fallPositions[i * 3 + 2] = z;
     }
-    posAttr.needsUpdate = true;
+    if (activeCount) {
+      posAttr.clearUpdateRanges();
+      posAttr.addUpdateRange(0, activeCount * 3);
+      posAttr.needsUpdate = true;
+    }
   }
 
   public dispose(): void {

@@ -83,6 +83,7 @@ export class SnowField {
   private readonly mounds: PushMound[] = [];
   private moundsDirty = false;
   private readonly goldenDrifts: GoldenDrift[] = [];
+  private readonly smoothBuffer = new Float32Array(MAP_RES * MAP_RES);
   private readonly _dummy = new THREE.Object3D();
 
   constructor(maxAniso: number, detailAlbedo?: THREE.Texture, detailBump?: THREE.Texture) {
@@ -740,7 +741,7 @@ export class SnowField {
   }
 
   private smoothHeightRect(minX: number, maxX: number, minZ: number, maxZ: number): void {
-    const tmp = new Float32Array(this.heightField.length);
+    const tmp = this.smoothBuffer;
     tmp.set(this.heightField);
     for (let mz = Math.max(1, minZ); mz < Math.min(MAP_RES - 1, maxZ); mz++) {
       const row = mz * MAP_RES;

@@ -190,6 +190,9 @@ export class SnowplowGameEngine {
   private readonly isSoftwareGl: boolean;
 
   private renderer!: THREE.WebGLRenderer;
+  private environment?: THREE.WebGLRenderTarget;
+  private redraw = true;
+  private gamepadDenied = false;
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private sunLight!: THREE.DirectionalLight;
@@ -348,6 +351,7 @@ export class SnowplowGameEngine {
       // ignore query parsing errors
     }
     this.initScene();
+    if (this.webglError) return;
     this.bindEvents();
 
     if (autostart) {
@@ -386,16 +390,14 @@ export class SnowplowGameEngine {
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.mountEl.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xb2cce6);
     this.scene.fog = new THREE.FogExp2(0xb2cce6, 0.0042);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    this.createEnvironment();
 
     this.camera = new THREE.PerspectiveCamera(34, w / Math.max(1, h), 0.2, 480);
     this.camera.position.copy(this._camPos);
@@ -556,9 +558,20 @@ export class SnowplowGameEngine {
     this._resizeObserver.observe(this.mountEl);
   }
 
+  private createEnvironment(): void {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this.environment?.dispose();
+    this.environment = pmrem.fromScene(room, 0.04);
+    this.scene.environment = this.environment.texture;
+    room.dispose();
+    pmrem.dispose();
+  }
+
   private ensureComposer(enabled: boolean): void {
     if (!enabled) {
       if (this.composer) {
+        for (const pass of this.composer.passes) pass.dispose();
         this.composer.dispose();
         this.composer = null;
         this.bloomPass = null;
@@ -569,17 +582,15 @@ export class SnowplowGameEngine {
     try {
       const w = Math.max(1, this.mountEl.clientWidth || window.innerWidth);
       const h = Math.max(1, this.mountEl.clientHeight || window.innerHeight);
-      const composer = new EffectComposer(this.renderer);
+      const composer = this.composer = new EffectComposer(this.renderer);
       composer.setSize(w, h);
       composer.addPass(new RenderPass(this.scene, this.camera));
       const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.34, 0.42, 0.88);
       composer.addPass(bloom);
       composer.addPass(new OutputPass());
-      this.composer = composer;
       this.bloomPass = bloom;
     } catch {
-      this.composer = null;
-      this.bloomPass = null;
+      this.ensureComposer(false);
     }
   }
 
@@ -738,7 +749,7 @@ export class SnowplowGameEngine {
     window.addEventListener('wheel', this.handleWheel, { passive: true });
     window.addEventListener('blur', this.handleBlur);
     window.addEventListener('focus', this.handleFocus);
-    document.addEventListener('visibilitychange', this.handleBlur);
+    document.addEventListener('visibilitychange', this.handleVisibility);
     window.addEventListener('touchstart', this.handleTouchDetected, { passive: true });
     window.addEventListener('gamepadconnected', this.handleGamepadConnected);
     window.addEventListener('gamepaddisconnected', this.handleGamepadDisconnected);
@@ -751,12 +762,17 @@ export class SnowplowGameEngine {
   private handleContextLost = (e: Event): void => {
     e.preventDefault();
     this.webglError = true;
+    this.handleBlur();
     this.pushSnapshot();
   };
 
   private handleContextRestored = (): void => {
+    this.createEnvironment();
     this.webglError = false;
+    this.handleFocus();
+    this.applyGraphicsPreset(this.save.settings.graphicsPreset);
     this.pushSnapshot();
+    this.scheduleNextFrame();
   };
 
   private handleWheel = (e: WheelEvent): void => {
@@ -779,6 +795,7 @@ export class SnowplowGameEngine {
   };
 
   private handleGamepadDisconnected = (): void => {
+    if (this.gamepadActive) this.refreshInputState();
     this.gamepadActive = false;
     this.gamepadBtnLatch.clear();
     const fallback = detectInitialInputDevice();
@@ -788,7 +805,14 @@ export class SnowplowGameEngine {
     }
   };
 
+  private handleVisibility = (): void => {
+    if (document.hidden) this.handleBlur();
+    else this.handleFocus();
+  };
+
   private handleFocus = (): void => {
+    this.lastTimestamp = performance.now();
+    this.scheduleNextFrame();
     if (!document.hidden) this.audio.setTabHidden(false);
   };
 
@@ -924,7 +948,7 @@ export class SnowplowGameEngine {
   }
 
   private handleResize(): void {
-    if (!this.renderer || !this.camera) return;
+    if (this.webglError || !this.renderer || !this.camera) return;
     const w = this.mountEl.clientWidth || window.innerWidth;
     const h = Math.max(1, this.mountEl.clientHeight || window.innerHeight);
     this.camera.aspect = w / h;
@@ -1622,7 +1646,7 @@ export class SnowplowGameEngine {
   }
 
   private scheduleNextFrame(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.webglError || document.hidden || this.frameId) return;
     if (this.isSoftwareGl) this.afterDraw(() => this.tick());
     else this.frameId = requestAnimationFrame(() => this.tick());
   }
@@ -1641,17 +1665,19 @@ export class SnowplowGameEngine {
         this.frameId = window.setTimeout(poll, 5);
       } else {
         if (sync) gl.deleteSync(sync);
-        this.frameId = window.setTimeout(cb, 80);
+        this.frameId = window.setTimeout(cb, 16);
       }
     };
     this.frameId = window.setTimeout(poll, 5);
   }
 
   private tick(): void {
-    if (this.disposed || this.webglError) return;
+    this.frameId = 0;
+    if (this.disposed || this.webglError || document.hidden) return;
     const now = performance.now();
     const dt = Math.min(Math.max((now - this.lastTimestamp) / 1000, 0.001), 0.05);
     this.lastTimestamp = now;
+    this.pollGamepad();
     this.elapsed += dt;
 
     let radioDirty = false;
@@ -1682,20 +1708,18 @@ export class SnowplowGameEngine {
       const trafficSpeedScale =
         this.weather.target === 'blizzard' ? 0.6 : this.weather.target === 'overcast' ? 0.82 : 1.0;
       this.traffic?.update(dt, this.lastBeamOpacity, trafficSpeedScale);
-      if (this.save.settings.fallingSnow) {
-        this.particles.update(
-          dt,
-          this.elapsed,
-          Math.min(1.0, this.weather.snowFallRatio * this.tierSnowMult),
-          this.weather.snowFallSpeed,
-          this.weather.snowWindX,
-          this.weather.snowWindZ,
-          this.weather.snowSize * 1.9,
-          this.weather.snowOpacity,
-          this.truck.x,
-          this.truck.z,
-        );
-      }
+      this.particles.update(
+        dt,
+        this.elapsed,
+        this.save.settings.fallingSnow ? Math.min(1.0, this.weather.snowFallRatio * this.tierSnowMult) : 0,
+        this.weather.snowFallSpeed,
+        this.weather.snowWindX,
+        this.weather.snowWindZ,
+        this.weather.snowSize * 1.9,
+        this.weather.snowOpacity,
+        this.truck.x,
+        this.truck.z,
+      );
       this.towers?.update(dt, this.elapsed);
       this.valleyLife?.update(dt, this.elapsed);
       this.truckRig.beaconPivot.rotation.y += dt * 5.0;
@@ -1753,6 +1777,13 @@ export class SnowplowGameEngine {
       }
     }
 
+    // Menus keep input and audio updated, but the underlying scene is static.
+    if (this.phase !== 'playing' && this.phase !== 'title' && !this.redraw) {
+      this.scheduleNextFrame();
+      return;
+    }
+    this.redraw = this.shakeTrauma > 0 && !this.save.settings.reducedMotion && this.save.settings.cameraShake > 0;
+
     let shakeX = 0;
     let shakeY = 0;
     const gust = this.phase === 'playing' ? getWeatherWindGust(this.weather) : 0;
@@ -1795,7 +1826,6 @@ export class SnowplowGameEngine {
       this.save.lastSeenAt = Date.now();
       persistSaveData(this.save);
     }
-    this.pollGamepad();
 
     const fwdX = Math.sin(this.truck.heading);
     const fwdZ = Math.cos(this.truck.heading);
@@ -2512,8 +2542,15 @@ export class SnowplowGameEngine {
   }
 
   private pollGamepad(): void {
-    if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
-    const pads = navigator.getGamepads();
+    if (this.gamepadDenied || !navigator.getGamepads || !document.hasFocus()) return;
+    let pads: (Gamepad | null)[];
+    try {
+      pads = navigator.getGamepads();
+    } catch {
+      this.gamepadDenied = true;
+      this.handleGamepadDisconnected();
+      return;
+    }
     let gp: Gamepad | null = null;
     for (let i = 0; i < pads.length; i++) {
       if (pads[i]?.connected) {
@@ -2521,7 +2558,10 @@ export class SnowplowGameEngine {
         break;
       }
     }
-    if (!gp) return;
+    if (!gp) {
+      if (this.gamepadActive) this.handleGamepadDisconnected();
+      return;
+    }
 
     const rawAxisX = gp.axes[0] ?? 0;
     const rawAxisY = gp.axes[1] ?? 0;
@@ -2568,8 +2608,9 @@ export class SnowplowGameEngine {
       edge(14, dpadLeft, () => this.moveMenuFocus(-1));
       edge(15, dpadRight, () => this.moveMenuFocus(1));
       edge(0, btnA, () => {
-        if (this.phase === 'title') this.startShift(true);
-        else if (document.activeElement instanceof HTMLElement) document.activeElement.click();
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body) active.click();
+        else if (this.phase === 'title') this.startShift(true);
       });
       edge(1, btnB, () => {
         if (this.isModalPhase(this.phase)) this.closeOverlayModal();
@@ -2595,12 +2636,14 @@ export class SnowplowGameEngine {
       this.input.right = axisX > 0;
       this.input.drift = btnX;
       this.input.boost = btnY;
-      edge(0, btnA && inZone, () => this.interactWithActiveZone());
     } else if (this.gamepadActive) {
       this.gamepadActive = false;
       this.refreshInputState();
     }
 
+    edge(0, btnA, () => {
+      if (this.getActiveZonePrompt() !== 'none') this.interactWithActiveZone();
+    });
     edge(4, btnLb, () => this.honkHorn());
     edge(5, btnRb, () => this.cycleCamera());
     edge(8, btnBack, () => this.openMap());
@@ -2612,6 +2655,7 @@ export class SnowplowGameEngine {
   }
 
   private pushSnapshot(): void {
+    this.redraw = true;
     const rbCost = getRebirthCost(this.save.rebirths);
     const st = getRadioStation(this.save.radioStationIndex);
     this.onSnapshot({
@@ -2760,36 +2804,40 @@ export class SnowplowGameEngine {
     this.disposed = true;
     this.save.lastSeenAt = Date.now();
     persistSaveData(this.save);
-    cancelAnimationFrame(this.frameId);
-    clearTimeout(this.frameId);
+    if (this.isSoftwareGl) clearTimeout(this.frameId);
+    else cancelAnimationFrame(this.frameId);
     this._resizeObserver.disconnect();
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('wheel', this.handleWheel);
     window.removeEventListener('blur', this.handleBlur);
     window.removeEventListener('focus', this.handleFocus);
-    document.removeEventListener('visibilitychange', this.handleBlur);
+    document.removeEventListener('visibilitychange', this.handleVisibility);
     window.removeEventListener('touchstart', this.handleTouchDetected);
     window.removeEventListener('gamepadconnected', this.handleGamepadConnected);
     window.removeEventListener('gamepaddisconnected', this.handleGamepadDisconnected);
 
     this.audio.dispose();
-    this.towers?.dispose();
-    this.valleyLife?.dispose();
-    this.traffic?.dispose();
-    this.snowField?.dispose();
-    this.particles?.dispose();
-    this.town?.dispose();
-    this.textures?.dispose();
-    this.composer?.dispose();
-    for (const grp of [this.sellArrowGroup, this.orderBeaconGroup, this.waypointBeaconGroup]) {
-      if (grp) {
-        grp.traverse((obj) => {
-          if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
-          if ((obj as THREE.Mesh).material) ((obj as THREE.Mesh).material as THREE.Material).dispose();
-        });
-      }
+    this.ensureComposer(false);
+    this.sunLight?.shadow.dispose();
+    this.environment?.dispose();
+    // Model builders share resources and create nested meshes outside the world registries.
+    const resources = new Set<{ dispose(): void }>();
+    for (const texture of Object.values(this.textures ?? {})) {
+      if (texture instanceof THREE.Texture) resources.add(texture);
     }
+    this.scene?.traverse(obj => {
+      if (obj instanceof THREE.InstancedMesh) resources.add(obj);
+      if (!(obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points || obj instanceof THREE.Sprite)) return;
+      if (!(obj instanceof THREE.Sprite)) resources.add(obj.geometry);
+      for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+        resources.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) resources.add(value);
+        }
+      }
+    });
+    for (const resource of resources) resource.dispose();
     if (this.renderer) {
       this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
       this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
