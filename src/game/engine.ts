@@ -2696,6 +2696,8 @@ export class SnowplowGameEngine {
     this.redraw = true;
     const rbCost = getRebirthCost(this.save.rebirths);
     const st = getRadioStation(this.save.radioStationIndex);
+    const season = getWeeklySeasonInfo();
+    const contract = getContractDef(this.save.activeContractId);
     this.onSnapshot({
       phase: this.phase,
       cash: Math.round(this.save.cash),
@@ -2786,13 +2788,13 @@ export class SnowplowGameEngine {
       offlineEarned: this.offlineEarned,
       offlineMinutes: this.offlineMinutes,
       wipersOn: this.wipersOn || this.weather.target === 'blizzard' || this.weather.target === 'overcast',
-      seasonId: getWeeklySeasonInfo().seasonId,
-      seasonLabel: getWeeklySeasonInfo().label,
-      seasonTimeLeft: getWeeklySeasonInfo().timeLeftLabel,
+      seasonId: season.seasonId,
+      seasonLabel: season.label,
+      seasonTimeLeft: season.timeLeftLabel,
       activeContractId: this.save.activeContractId,
-      activeContractName: getContractDef(this.save.activeContractId).name,
-      contractTargetPct: getContractDef(this.save.activeContractId).clearTargetPct,
-      contractCashMult: getContractDef(this.save.activeContractId).cashMult,
+      activeContractName: contract.name,
+      contractTargetPct: contract.clearTargetPct,
+      contractCashMult: contract.cashMult,
       completedContracts: [...this.save.completedContracts],
       melterUnlocked: (this.save.upgrades.melter ?? 0) > 0,
       floatingPopups: this.projectFloatingPopups(),

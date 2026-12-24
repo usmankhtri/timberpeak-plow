@@ -107,10 +107,15 @@ export async function gamePix(host: HostControls): Promise<PlatformAdapter> {
   sdk.events.on('pause', () => host.pause(true));
   sdk.events.on('resume', () => host.pause(false));
   sdk.lifecycle.loading(0);
+  let started = false;
   return {
     loading: percent => sdk.lifecycle.loading(percent),
     ready: () => sdk.lifecycle.loaded(),
-    gameplay: active => { if (active) sdk.lifecycle.gameStart(); },
+    gameplay(active) {
+      if (!active || started) return;
+      sdk.lifecycle.gameStart();
+      started = true;
+    },
     breaks: { summary: () => sdk.ads.interstitial() },
   };
 }
