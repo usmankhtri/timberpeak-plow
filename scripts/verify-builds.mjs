@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+
+const sdk = {
+  poki: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
+  crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
+  gamepix: 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js',
+  gamedistribution: 'https://html5.api.gamedistribution.com/main.min.js',
+};
+const args = process.argv.slice(2);
+const targets = args.length ? args : ['standalone', 'portal', 'poki', 'crazygames', 'crazygames-full', 'gamepix'];
+
+for (const target of targets) {
+  const standalone = target === 'standalone';
+  const dir = resolve(standalone ? 'dist' : join('build', target));
+  const files = readdirSync(dir, { recursive: true }).filter(f => statSync(join(dir, f)).isFile());
+  const read = file => readFileSync(join(dir, file), 'utf8');
+  const check = (url, base = dir) => {
+    if (url.startsWith('data:')) return;
+    const file = relative(dir, resolve(base, url.split(/[?#]/)[0]));
+    assert.ok(!url.startsWith('/') && files.includes(file), target + ' missing ' + file);
+  };
+  const html = read('index.html');
+  for (const [, url] of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"/g)) {
+    if (standalone && url === 'https://timberpeak.vercel.app/') continue;
+    check(url);
+  }
+  const js = files.filter(f => f.endsWith('.js')).map(read).join('\n');
+  for (const [, url] of js.matchAll(/import\(["'`](\.\/[^"'`]+\.js)["'`]\)/g)) check(url, join(dir, 'assets'));
+  for (const name of files.filter(f => f.endsWith('.css'))) {
+    for (const [, url] of read(name).matchAll(/url\(["']?([^"')]+)["']?\)/g)) check(url, join(dir, 'assets'));
+  }
+  const expected = target === 'crazygames-full' ? 'crazygames' : target === 'qa-gd' ? 'gamedistribution' : target;
+  for (const [name, url] of Object.entries(sdk)) {
+    assert.equal(js.includes(url), expected === name, target + ' SDK mismatch ' + name);
+  }
+  assert.equal(js.includes('requestAd('), target === 'crazygames-full', target + ' midgame mismatch');
+  if (standalone) {
+    assert.ok(js.includes('firebase'));
+    assert.match(html, /rel="canonical" href="https:\/\/timberpeak\.vercel\.app\/"/);
+    const schema = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema['@type'], 'VideoGame');
+    check(new URL(schema.image).pathname.slice(1));
+    for (const icon of JSON.parse(read('manifest.webmanifest')).icons) check(icon.src);
+    for (const [, url] of read('sw.js').matchAll(/url:"([^"]+)"/g)) check(url);
+  } else {
+    assert.doesNotMatch(html, /canonical|og:|ld\+json|webmanifest|registerSW/);
+    assert.ok(!/firebase|googleapis|serviceWorker\s*\.\s*register|beforeinstallprompt/i.test(js), target + ' standalone code');
+    assert.ok(!files.some(f => /sw\.js|workbox|webmanifest|registerSW|\.map$/i.test(f)));
+    if (target !== 'qa-gd') assert.ok(!js.includes('offline-qa-only'));
+  }
+  const bytes = files.reduce((sum, f) => sum + statSync(join(dir, f)).size, 0);
+  console.log(target, files.length, 'files', bytes, 'bytes OK');
+}

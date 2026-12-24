@@ -1,0 +1,160 @@
+// Optional local QA only. Supply playwright-core via NODE_PATH and installed Chrome.
+const { chromium } = require('playwright-core');
+const { strict: assert } = require('node:assert');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const key = 'timberpeak_plow_save_v3';
+const types = {
+  '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webmanifest': 'application/manifest+json',
+};
+let root;
+const server = http.createServer((req, res) => {
+  const file = path.resolve(root, new URL(req.url, 'http://localhost').pathname.slice(6) || 'index.html');
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    return res.writeHead(404).end();
+  }
+  res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
+  res.end(fs.readFileSync(file));
+});
+
+async function run(browser, target) {
+  root = path.resolve(target === 'standalone' ? 'dist' : 'build/' + target);
+  const url = 'http://127.0.0.1:' + server.address().port + '/game/';
+  const mobile = target === 'gamepix';
+  const context = await browser.newContext({
+    viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 540 },
+    hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [], hosts = new Set();
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(r.status()); });
+  await page.route('**/*', route => {
+    const request = route.request().url();
+    if (request.startsWith(url)) return route.continue();
+    hosts.add(new URL(request).hostname);
+    return route.abort();
+  });
+  await page.addInitScript(({ key, target }) => {
+    if (target === 'poki') {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Denied', 'SecurityError'); } });
+      navigator.getGamepads = () => { throw new DOMException('Denied', 'SecurityError'); };
+      // Keep Web Audio unavailable in this deliberately restricted frame.
+      window.AudioContext = undefined;
+    } else if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify({
+        cash: 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
+      }));
+    }
+  }, { key, target });
+  const state = name => page.waitForSelector('body[data-state=' + name + ']');
+  const wait = ms => page.waitForTimeout(ms);
+  try {
+    await page.goto(url);
+    await page.waitForSelector('[data-start]');
+    if (target === 'standalone') await page.getByText('Sign In', { exact: true }).waitFor();
+    else assert.equal(await page.getByText('Sign In', { exact: true }).count(), 0);
+    if (mobile) await page.locator('[data-start]').tap();
+    else await page.locator('[data-start]').click();
+    await state('playing');
+    if (mobile) {
+      const forward = page.getByLabel('Drive Forward');
+      await forward.waitFor();
+      const box = await forward.boundingBox();
+      const session = await context.newCDPSession(page);
+      await session.send('Input.dispatchTouchEvent', {type: 'touchStart',
+        touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]});
+      await wait(1600);
+      assert.match(await page.locator('body').innerText(), /[1-9]\d*\s*km\/h/i);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.setViewportSize({ width: 844, height: 390 });
+      await wait(500);
+      await page.getByLabel('Pause Game').tap();
+      await state('paused');
+    } else {
+      await page.keyboard.down('w');
+      await wait(1350);
+      const speed = await page.locator('[aria-label^="Speed "]').first().getAttribute('aria-label');
+      assert.match(speed, /Speed [1-9]/);
+      await page.keyboard.down('a');
+      await wait(400);
+      await page.keyboard.up('a');
+      await page.keyboard.up('w');
+      await page.keyboard.down('s');
+      await wait(250);
+      await page.keyboard.up('s');
+      await page.keyboard.press('p');
+      await state('paused');
+      await page.getByText('Resume', { exact: true }).click();
+      await state('playing');
+    }
+    if (target === 'portal') {
+      await page.keyboard.press('b');
+      await page.getByRole('button', { name: /^Buy ·/ }).first().click();
+      const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
+      const bought = await saved();
+      assert.equal(bought.upgrades.blade, 1);
+      assert.ok(bought.cash < 1000 && bought.totalSnowCleared > 0);
+      await page.keyboard.press('Escape');
+      await state('playing');
+      for (const key of ['m', 'g', 'o', 'k']) {
+        await page.keyboard.press(key);
+        await state('paused');
+        await page.keyboard.press('Escape');
+        await state('playing');
+      }
+      await page.keyboard.press('n');
+      assert.equal((await saved()).radioStationIndex, 1);
+      await page.keyboard.press('r');
+      await state('playing');
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await state('paused');
+      await page.reload();
+      await page.waitForSelector('[data-start]');
+      assert.equal((await saved()).upgrades.blade, 1);
+      await page.getByText('Timed Shift', { exact: true }).click();
+      await state('playing');
+      await page.evaluate(() => {
+        const gl = document.querySelector('canvas').getContext('webgl2');
+        const recovery = gl.getExtension('WEBGL_lose_context');
+        recovery.loseContext();
+        setTimeout(() => recovery.restoreContext(), 700);
+      });
+      await page.getByText('3D Graphics Unavailable').waitFor();
+      await page.getByText('Resume', { exact: true }).click();
+      await state('playing');
+      await page.waitForFunction(() => /17[0-9]s/.test(document.body.innerText));
+      await page.evaluate(() => {
+        window.controller = { connected: true, axes: [0, 0], buttons: [] };
+        navigator.getGamepads = () => [window.controller];
+        window.controller.buttons[9] = { pressed: true };
+      });
+      await state('paused');
+      await page.evaluate(() => { window.controller.buttons[9].pressed = false; });
+      await wait(350);
+      await page.evaluate(() => { window.controller.buttons[9].pressed = true; });
+      await state('playing');
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS', target, 'blocked hosts', [...hosts]);
+  } finally {
+    await context.close();
+  }
+}
+
+server.listen(0, '127.0.0.1', async () => {
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
+    for (const target of process.argv.slice(2)) {
+      try { await run(browser, target); }
+      catch (error) { console.error('FAIL', target, error); process.exitCode = 1; }
+    }
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+});

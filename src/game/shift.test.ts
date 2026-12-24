@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateShiftEnd } from './rules';
+import { WORLD_PLAYABLE_RADIUS } from './types';
+import { computePlowStats, createDefaultUpgrades, createInitialTruck, stepTruckPhysics, evaluateShiftEnd } from './rules';
 import { CONTRACTS } from './contracts';
 import { SnowField } from './snowField';
 import { SPAWN_POINT } from './townLayout';
@@ -30,4 +31,19 @@ test('blade removes road snow and storm burial restores it', () => {
   field.flushTexture();
   assert.equal(field.sampleSnowDepthAt(x, z), 1);
   field.dispose();
+});
+
+test('braking slows forward motion and a boundary collision rebounds', () => {
+  const stats = computePlowStats(createDefaultUpgrades());
+  const truck = createInitialTruck(stats);
+  const input = { forward: false, backward: true, left: false, right: false, boost: false, drift: false };
+  truck.heading = Math.PI / 2;
+  truck.vx = 10;
+  stepTruckPhysics(truck, input, stats, 1 / 60, 0);
+  assert.ok(truck.isBraking && truck.vx < 10);
+  truck.x = WORLD_PLAYABLE_RADIUS - 4.41;
+  truck.z = 0;
+  input.backward = false;
+  const impact = stepTruckPhysics(truck, input, stats, 1 / 60, 0);
+  assert.ok(impact.bonked && truck.vx < 0 && truck.x < WORLD_PLAYABLE_RADIUS - 4.4);
 });

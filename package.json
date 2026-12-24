@@ -15,6 +15,7 @@
     "build:gamepix": "vite build --mode gamepix",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
+    "verify:builds": "node scripts/verify-builds.mjs",
     "test": "tsx --test src/**/*.test.ts",
     "lint": "tsc --noEmit"
   },
