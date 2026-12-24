@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Timberpeak Plow — 3D Alpine Snow Plowing Simulator</title>
+    <!-- standalone:start -->
     <meta
       name="description"
       content="Drive, drift, and plow a sunlit 3D alpine valley in Timberpeak Plow. Carve soft deformable snow, shove roadside mounds, upgrade 18 systems, tackle storm surges, and tune into cozy lofi radio."
@@ -29,36 +30,24 @@
       content="Drive, drift, and plow a sunlit 3D alpine valley with soft deformable snow, pushable roadside mounds, dynamic storm surges, manual blade controls, analog gauges, and cozy lofi radio."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./pwa-512x512.png" />
+    <meta property="og:image" content="https://timberpeak.vercel.app/pwa-512x512.png" />
     <meta property="og:image:width" content="512" />
     <meta property="og:image:height" content="512" />
     <meta property="og:image:alt" content="Timberpeak Plow mountain crest and snowplow icon" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Timberpeak Plow — 3D Alpine Snow Plowing Simulator" />
     <meta
       name="twitter:description"
       content="A realistic-arcade 3D alpine snow-plowing simulator with soft deformable snow, pushable snow mounds, storm surges, manual blade controls, analog gauges, and cozy lofi radio."
     />
-    <meta name="twitter:image" content="./pwa-512x512.png" />
+    <meta name="twitter:image" content="https://timberpeak.vercel.app/pwa-512x512.png" />
     <meta name="twitter:image:alt" content="Timberpeak Plow mountain crest and snowplow icon" />
 
-    <!-- Dynamic canonical & og:url for SPA deployment -->
-    <script>
-      (function () {
-        var canonical = window.location.origin + window.location.pathname;
-        var link = document.createElement('link');
-        link.rel = 'canonical';
-        link.href = canonical;
-        document.head.appendChild(link);
-        var ogUrl = document.createElement('meta');
-        ogUrl.setAttribute('property', 'og:url');
-        ogUrl.setAttribute('content', canonical);
-        document.head.appendChild(ogUrl);
-      })();
-    </script>
+    <link rel="canonical" href="https://timberpeak.vercel.app/" />
+    <meta property="og:url" content="https://timberpeak.vercel.app/" />
 
     <!-- Schema.org VideoGame Structured Data -->
     <script type="application/ld+json">
@@ -66,6 +55,8 @@
         "@context": "https://schema.org",
         "@type": "VideoGame",
         "name": "Timberpeak Plow",
+        "url": "https://timberpeak.vercel.app/",
+        "image": "https://timberpeak.vercel.app/pwa-512x512.png",
         "description": "A realistic-arcade 3D alpine snow-plowing simulator with soft deformable snow, pushable roadside mounds, dynamic storm surges, manual blade height and angle controls, analog gauges, cozy lofi radio, and global leaderboards.",
         "genre": ["Simulation", "Driving", "Arcade"],
         "gamePlatform": ["Web Browser", "Progressive Web App", "PC", "Mobile", "Tablet", "Gamepad", "Smart TV"],
@@ -79,6 +70,7 @@
         }
       }
     </script>
+    <!-- standalone:end -->
   </head>
   <body>
     <noscript>

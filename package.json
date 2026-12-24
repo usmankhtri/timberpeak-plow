@@ -6,6 +6,13 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
+    "build:standalone": "vite build",
+    "build:portal": "vite build --mode portal",
+    "build:poki": "vite build --mode poki",
+    "build:crazygames": "vite build --mode crazygames",
+    "build:crazygames-full": "vite build --mode crazygames-full",
+    "build:gamedistribution": "vite build --mode gamedistribution",
+    "build:gamepix": "vite build --mode gamepix",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "test": "tsx --test src/**/*.test.ts",
