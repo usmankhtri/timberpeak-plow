@@ -534,7 +534,6 @@ export class SnowField {
         this.stampGridDepthToHeight(gx, gz, 1.0);
       }
     }
-    this.flushTexture();
   }
 
   /** Computes 0..100 cleared percentage of road cells inside a circular zone. */

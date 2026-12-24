@@ -269,6 +269,7 @@ export class SnowplowGameEngine {
   private xpGainedShift = 0;
   private autoCashBuffer = 0;
   private pendingSaleBonus = 0;
+  private shiftDuration = 180;
   private timeRemaining = 180;
   private freeRoam = false;
   private summary: ShiftSummary | null = null;
@@ -1007,8 +1008,11 @@ export class SnowplowGameEngine {
     this.refreshInputState();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 
+    if (!freeRoam && getContractDef(this.save.activeContractId).durationSec === 0) {
+      this.save.activeContractId = 'village_rush';
+    }
     const contract = getContractDef(this.save.activeContractId);
-    this.freeRoam = freeRoam || contract.durationSec === 0;
+    this.freeRoam = freeRoam;
     this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
     this.truck = createInitialTruck(this.stats);
     this.combo = createInitialCombo();
@@ -1026,7 +1030,7 @@ export class SnowplowGameEngine {
     this.trackDistAcc = 0;
     this.bankDistAcc = 0;
     this.summary = null;
-    this.timeRemaining = contract.durationSec > 0 ? contract.durationSec + this.save.upgrades.heater * 18 : this.stats.shiftDuration;
+    this.timeRemaining = this.shiftDuration = contract.durationSec > 0 ? contract.durationSec + this.save.upgrades.heater * 18 : this.stats.shiftDuration;
     this.hitstopTimer = 0;
     this.shakeTrauma = 0;
     this.moundDrag = 0;
@@ -1579,6 +1583,7 @@ export class SnowplowGameEngine {
     this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
     if (this.stats.shiftDuration > prevDuration && this.previousPhaseBeforeModal === 'playing') {
       this.timeRemaining += this.stats.shiftDuration - prevDuration;
+      this.shiftDuration += this.stats.shiftDuration - prevDuration;
     }
     this.towers?.syncLevels(this.save.upgrades);
     this.applyRigVisuals();
@@ -1915,8 +1920,6 @@ export class SnowplowGameEngine {
         bladeBite,
         minFloor,
       );
-      this.snowField.flushTexture();
-
       // Collect plowed snow volume into rear Hopper Bed (capped at remaining capacity)
       if (this._clearResult.snowVolume > 0) {
         const gathered = Math.min(hopperSpace, this._clearResult.snowVolume * 0.28);
@@ -2100,9 +2103,6 @@ export class SnowplowGameEngine {
         this.snowField.redustRandomRoadCell(0.55);
         dusted += 1;
       }
-      if (dusted > 0) {
-        this.snowField.flushTexture();
-      }
     }
 
     // Periodically respawn collected Golden Drifts during endless play
@@ -2119,9 +2119,11 @@ export class SnowplowGameEngine {
         const count = Math.floor(this.towerSaltAcc);
         this.towerSaltAcc -= count;
         this.snowField.meltRandomRoadCells(count);
-        this.snowField.flushTexture();
       }
     }
+
+    // Include tire ruts even with a full hopper. Upload dirty maps once before drawing.
+    this.snowField.flushTexture();
 
     // Passive Twin Export Silos tower generates contract income
     if (this.stats.siloPassivePerMin > 0) {
@@ -2242,10 +2244,11 @@ export class SnowplowGameEngine {
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
       if (this.timeRemaining <= 10) this.audio.playTickWarning(this.timeRemaining);
 
+      const contract = getContractDef(this.save.activeContractId);
       const end = evaluateShiftEnd(
         this.snowField.getClearRatio(),
         this.timeRemaining,
-        this.stats.shiftDuration,
+        this.shiftDuration,
         this.save.stormLevel,
         this.shiftCash + Math.round(this.combo.bankedPool * this.combo.multiplier),
         this.snowSoldShift,
@@ -2255,10 +2258,10 @@ export class SnowplowGameEngine {
         this.save.level,
         this.xpGainedShift,
         this.save.rebirths,
+        contract.clearTargetPct / 100,
       );
       if (end) {
         flushComboBank(this.combo);
-        const contract = getContractDef(this.save.activeContractId);
         if (end.victory && !this.save.completedContracts.includes(contract.id)) {
           this.save.completedContracts = [...this.save.completedContracts, contract.id];
         }
@@ -2677,7 +2680,7 @@ export class SnowplowGameEngine {
       districtName: getDistrictName(this.truck.x, this.truck.z),
       clearedPct: Math.min(100, Math.round(this.snowField ? this.snowField.getClearRatio() * 100 : 0)),
       timeRemaining: Math.ceil(this.timeRemaining),
-      shiftDuration: this.stats.shiftDuration,
+      shiftDuration: this.shiftDuration,
       speedKmh: Math.round(this.truck.speed * 3.5),
       isDrifting: this.truck.isDrifting,
       isBoosting: this.truck.isBoosting,

@@ -906,8 +906,9 @@ export function evaluateShiftEnd(
   level: number,
   xpGained: number,
   rebirths = 0,
+  clearTarget = VICTORY_CLEAR_RATIO,
 ): ShiftSummary | null {
-  const victory = clearRatio >= VICTORY_CLEAR_RATIO;
+  const victory = clearRatio >= clearTarget;
   const timedOut = timeRemaining <= 0;
   if (!victory && !timedOut) return null;
 
