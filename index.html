@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Timberpeak Plow — 3D Alpine Snow Plowing Simulator</title>
+    <meta
+      name="description"
+      content="Drive, drift, and plow a sunlit 3D alpine valley in Timberpeak Plow. Carve soft deformable snow, shove roadside mounds, upgrade 18 systems, tackle storm surges, and tune into cozy lofi radio."
+    />
+    <meta
+      name="keywords"
+      content="Timberpeak Plow, 3D snow plowing game, snowplow simulator, browser driving simulator, alpine town game, drift combos, rebirth simulator, lofi radio game"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#1b2632" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Timberpeak" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+    <!-- OpenGraph -->
+    <meta property="og:site_name" content="Timberpeak Plow" />
+    <meta property="og:title" content="Timberpeak Plow — 3D Alpine Snow Plowing Simulator" />
+    <meta
+      property="og:description"
+      content="Drive, drift, and plow a sunlit 3D alpine valley with soft deformable snow, pushable roadside mounds, dynamic storm surges, manual blade controls, analog gauges, and cozy lofi radio."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./pwa-512x512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Timberpeak Plow mountain crest and snowplow icon" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Timberpeak Plow — 3D Alpine Snow Plowing Simulator" />
+    <meta
+      name="twitter:description"
+      content="A realistic-arcade 3D alpine snow-plowing simulator with soft deformable snow, pushable snow mounds, storm surges, manual blade controls, analog gauges, and cozy lofi radio."
+    />
+    <meta name="twitter:image" content="./pwa-512x512.png" />
+    <meta name="twitter:image:alt" content="Timberpeak Plow mountain crest and snowplow icon" />
+
+    <!-- Dynamic canonical & og:url for SPA deployment -->
+    <script>
+      (function () {
+        var canonical = window.location.origin + window.location.pathname;
+        var link = document.createElement('link');
+        link.rel = 'canonical';
+        link.href = canonical;
+        document.head.appendChild(link);
+        var ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        ogUrl.setAttribute('content', canonical);
+        document.head.appendChild(ogUrl);
+      })();
+    </script>
+
+    <!-- Schema.org VideoGame Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Timberpeak Plow",
+        "description": "A realistic-arcade 3D alpine snow-plowing simulator with soft deformable snow, pushable roadside mounds, dynamic storm surges, manual blade height and angle controls, analog gauges, cozy lofi radio, and global leaderboards.",
+        "genre": ["Simulation", "Driving", "Arcade"],
+        "gamePlatform": ["Web Browser", "Progressive Web App", "PC", "Mobile", "Tablet", "Gamepad", "Smart TV"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any",
+        "playMode": "SinglePlayer",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <div style="font-family:system-ui,sans-serif;background:#16202a;color:#fdf8f0;padding:2rem;text-align:center;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+        <h1 style="margin:0 0 0.75rem;font-size:2rem;color:#f5b027;">Timberpeak Plow</h1>
+        <p style="max-width:34rem;line-height:1.6;margin:0;color:#cde1f2;">
+          Timberpeak Plow is a free 3D alpine snow-plowing simulator built for web browsers. Drive and drift across a sunlit mountain valley, carve soft deformable snow, push roadside mounds, upgrade 18 truck and depot systems, complete dynamic Storm Surge events, and listen to cozy procedural lofi radio. Please enable JavaScript and WebGL to play.
+        </p>
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: #16202a;
+    font-family: "Avenir Next", "Trebuchet MS", ui-rounded, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-testid="game-canvas-mount"],
+  canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 3px solid #f5b027;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(15, 23, 42, 0.72);
+  }
+}
+
+/* Accessibility visual modes */
+.a11y-high-contrast [data-hud-surface="true"],
+.a11y-high-contrast button {
+  border-color: rgba(255, 255, 255, 0.7) !important;
+}
+.a11y-high-contrast {
+  filter: contrast(1.16) saturate(1.1);
+}
+.a11y-colorblind {
+  filter: contrast(1.08) hue-rotate(-14deg) saturate(1.18);
+}
+.a11y-tv-safe {
+  padding: 5vh 5vw !important;
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes radio-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-eq-1 {
+  animation: eq-bar 0.72s ease-in-out infinite;
+}
+.animate-eq-2 {
+  animation: eq-bar 0.56s ease-in-out 0.14s infinite;
+}
+.animate-eq-3 {
+  animation: eq-bar 0.84s ease-in-out 0.28s infinite;
+}
+.animate-radio-pop {
+  animation: radio-pop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (max-height: 480px) {
+  .station-dock-compact button {
+    width: 44px;
+    height: 36px;
+    font-size: 8px;
+    border-radius: 0.6rem;
+    gap: 1px;
+  }
+  .station-dock-compact {
+    gap: 0.25rem;
+    top: 48%;
+  }
+  .touch-pad-compact button {
+    min-height: 2.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3,
+  .animate-radio-pop {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

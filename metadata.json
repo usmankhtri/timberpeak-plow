@@ -1,0 +1,6 @@
+{
+  "name": "Timberpeak Plow",
+  "description": "A cozy 3D isometric snow-plowing game set in a sunlit mountain town with drift combos, dynamic snow clearing, shop upgrades, and playful sound effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

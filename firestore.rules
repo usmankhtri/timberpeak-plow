@@ -1,0 +1,170 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(name) {
+      return name is string && name.size() >= 3 && name.size() <= 16 && name.matches('^[a-zA-Z0-9_]+$');
+    }
+
+    function isValidUsernameLower(name) {
+      return name is string && name.size() >= 3 && name.size() <= 16 && name.matches('^[a-z0-9_]+$');
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUsernameClaim(data, docId) {
+      return data.keys().hasAll(['uid', 'username', 'usernameLower', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'usernameLower', 'createdAt'])
+        && data.uid == request.auth.uid
+        && isValidUsername(data.username)
+        && isValidUsernameLower(data.usernameLower)
+        && data.usernameLower == docId
+        && data.username.lower() == docId
+        && data.createdAt == request.time;
+    }
+
+    function isValidPlayerProfile(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'username', 'usernameLower',
+          'cash', 'lifetimeCash', 'rebirths', 'level', 'xp',
+          'stormLevel', 'bestScore', 'totalSnowCleared',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'username', 'usernameLower',
+          'cash', 'lifetimeCash', 'rebirths', 'level', 'xp',
+          'stormLevel', 'bestScore', 'totalSnowCleared',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == uid
+        && data.ownerId == request.auth.uid
+        && isValidUsername(data.username)
+        && isValidUsernameLower(data.usernameLower)
+        && data.username.lower() == data.usernameLower
+        && isNonNegNumber(data.cash, 100000000000)
+        && isNonNegNumber(data.lifetimeCash, 1000000000000)
+        && isNonNegNumber(data.rebirths, 10000)
+        && isNonNegNumber(data.level, 10000)
+        && isNonNegNumber(data.xp, 100000000)
+        && isNonNegNumber(data.stormLevel, 10000)
+        && isNonNegNumber(data.bestScore, 100000000000)
+        && isNonNegNumber(data.totalSnowCleared, 1000000000)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'username', 'usernameLower',
+          'rebirths', 'level', 'bestScore', 'lifetimeCash',
+          'totalSnowCleared', 'isPublic', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'username', 'usernameLower',
+          'rebirths', 'level', 'bestScore', 'lifetimeCash',
+          'totalSnowCleared', 'isPublic', 'updatedAt'
+        ])
+        && data.ownerId == uid
+        && data.ownerId == request.auth.uid
+        && isValidUsername(data.username)
+        && isValidUsernameLower(data.usernameLower)
+        && data.username.lower() == data.usernameLower
+        && isNonNegNumber(data.rebirths, 10000)
+        && isNonNegNumber(data.level, 10000)
+        && isNonNegNumber(data.bestScore, 100000000000)
+        && isNonNegNumber(data.lifetimeCash, 1000000000000)
+        && isNonNegNumber(data.totalSnowCleared, 1000000000)
+        && data.isPublic == true
+        && data.updatedAt == request.time;
+    }
+
+    // Atomic unique username reservation locks (no list scraping allowed)
+    match /usernames/{usernameLower} {
+      allow get: if isValidUsernameLower(usernameLower);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidUsernameLower(usernameLower)
+        && isValidUsernameClaim(incoming(), usernameLower)
+        && !exists(/databases/$(database)/documents/usernames/$(usernameLower));
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidUsernameLower(usernameLower)
+        && existing().uid == request.auth.uid;
+    }
+
+    // Owner-only private player profile & cloud save (zero PII stored)
+    match /players/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && uid == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isValidPlayerProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
+      allow update: if isVerified()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isValidPlayerProfile(incoming(), uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'usernameLower', 'cash', 'lifetimeCash',
+          'rebirths', 'level', 'xp', 'stormLevel',
+          'bestScore', 'totalSnowCleared', 'updatedAt'
+        ])
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
+      allow delete: if isVerified() && isValidId(uid) && uid == request.auth.uid;
+    }
+
+    // Public zero-PII global leaderboard (only entries marked isPublic == true)
+    match /leaderboard/{uid} {
+      allow get: if isValidId(uid) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isVerified()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isValidLeaderboardEntry(incoming(), uid)
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
+      allow update: if isVerified()
+        && isValidId(uid)
+        && uid == request.auth.uid
+        && isValidLeaderboardEntry(incoming(), uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'usernameLower', 'rebirths', 'level',
+          'bestScore', 'lifetimeCash', 'totalSnowCleared', 'updatedAt'
+        ])
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
+      allow delete: if isVerified() && isValidId(uid) && uid == request.auth.uid;
+    }
+  }
+}

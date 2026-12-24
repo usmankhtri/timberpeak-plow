@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Private player progress and unique username binding (no email or PII stored).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique display username chosen by the player.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "description": "Lowercase normalized unique username key.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "cash": {
+          "type": "number",
+          "description": "Current bank cash balance."
+        },
+        "lifetimeCash": {
+          "type": "number",
+          "description": "Total lifetime snow-plowing cash earned."
+        },
+        "rebirths": {
+          "type": "number",
+          "description": "Prestige rebirth count."
+        },
+        "level": {
+          "type": "number",
+          "description": "Driver rank level."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Current level XP progress."
+        },
+        "stormLevel": {
+          "type": "number",
+          "description": "Highest unlocked storm shift."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Best single-shift earnings."
+        },
+        "totalSnowCleared": {
+          "type": "number",
+          "description": "Cumulative cubic meters of snow cleared."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "username",
+        "usernameLower",
+        "cash",
+        "lifetimeCash",
+        "rebirths",
+        "level",
+        "xp",
+        "stormLevel",
+        "bestScore",
+        "totalSnowCleared",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Atomic unique-username reservation lock keyed by lowercase username.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owning Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Original casing display username.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "description": "Lowercase normalized username matching document ID.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server reservation timestamp."
+        }
+      },
+      "required": ["uid", "username", "usernameLower", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public zero-PII global leaderboard entry keyed by player UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owning Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique public display username.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "description": "Normalized lowercase unique username.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "rebirths": {
+          "type": "number",
+          "description": "Prestige rebirth count."
+        },
+        "level": {
+          "type": "number",
+          "description": "Driver rank level."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest shift earnings recorded."
+        },
+        "lifetimeCash": {
+          "type": "number",
+          "description": "Total lifetime cash earned."
+        },
+        "totalSnowCleared": {
+          "type": "number",
+          "description": "Cumulative cubic meters of snow plowed."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Flag marking the entry as publicly listed on the leaderboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "username",
+        "usernameLower",
+        "rebirths",
+        "level",
+        "bestScore",
+        "lifetimeCash",
+        "totalSnowCleared",
+        "isPublic",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Owner-only player progress and unique username profile."
+    },
+    "/usernames/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Atomic unique username reservation index."
+    },
+    "/leaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public zero-PII global leaderboard ranking snowplow drivers."
+    }
+  }
+}

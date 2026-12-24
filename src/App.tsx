@@ -1,0 +1,457 @@
+import { useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { SnowplowGameEngine } from './game/engine';
+import { createDefaultSettings, createDefaultUpgrades, getRebirthCost } from './game/rules';
+import { createInitialQuests, getWeeklySeasonInfo } from './game/missions';
+import { detectInitialInputDevice } from './game/device';
+import { HudSnapshot } from './game/types';
+import { auth, testConnection } from './firebase/config';
+import { loadPlayerProfile, pushCloudProgress } from './firebase/players';
+import { TitleOverlay } from './components/TitleOverlay';
+import { HudOverlay } from './components/HudOverlay';
+import { SellModal } from './components/SellModal';
+import { UpgradesModal } from './components/UpgradesModal';
+import { FleetShopModal } from './components/FleetShopModal';
+import { RebirthModal } from './components/RebirthModal';
+import { PauseModal, SummaryModal } from './components/StatusModal';
+import { LoadingScreen } from './components/LoadingScreen';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { SettingsModal } from './components/SettingsModal';
+import { LeaderboardModal } from './components/LeaderboardModal';
+import { AccountModal } from './components/AccountModal';
+import { ContractsModal } from './components/ContractsModal';
+import { ValleyMapModal } from './components/ValleyMapModal';
+import { OfflineIndicator } from './components/PWAInstallButton';
+
+const INITIAL_SNAPSHOT: HudSnapshot = {
+  phase: 'title',
+  cash: 0,
+  lifetimeCash: 0,
+  totalSnowCleared: 0,
+  rebirths: 0,
+  rebirthMult: 1,
+  rebirthCost: getRebirthCost(0),
+  canRebirth: false,
+  shiftCash: 0,
+  bestScore: 0,
+  stormLevel: 1,
+  level: 1,
+  xp: 0,
+  xpForNext: 220,
+  rankTitle: 'Snow Rookie',
+  districtName: 'Village Square',
+  clearedPct: 0,
+  timeRemaining: 180,
+  shiftDuration: 180,
+  speedKmh: 0,
+  isDrifting: false,
+  isBoosting: false,
+  boostPct: 70,
+  bladeMode: 'right',
+  bladeHeight: 'down',
+  snowDepthPct: 90,
+  snowLoad: 0,
+  hopperCapacity: 45,
+  autoCashRate: 0,
+  pendingSaleBonus: 0,
+  siloStored: 0,
+  siloCapacity: 200,
+  marketPrice: 0.22,
+  marketLabel: 'Steady',
+  marketTrend: 'flat',
+  comboMultiplier: 1,
+  comboPool: 0,
+  comboTimerRatio: 0,
+  comboHeat: 0,
+  zonePrompt: 'none',
+  goldenRemaining: 16,
+  upgrades: createDefaultUpgrades(),
+  muted: false,
+  mood: 'golden',
+  weatherKind: 'light_snow',
+  weatherLabel: 'Steady Snowfall',
+  weatherGripPct: 88,
+  weatherVisibilityPct: 86,
+  weatherCashMult: 1,
+  cameraMode: 'iso',
+  graphicsPreset: 'auto',
+  resolvedTier: 'balanced',
+  settings: createDefaultSettings(),
+  username: '',
+  summary: null,
+  toastText: '',
+  toastKey: 0,
+  previousPhaseBeforeModal: 'playing',
+  webglError: false,
+  loadingProgress: 0,
+  loadingLabel: 'Booting Timberpeak Valley...',
+  freeRoam: false,
+  playerX: 0,
+  playerZ: 14.5,
+  playerHeading: Math.PI / 2,
+  goldenCoords: [],
+  radioPlaying: true,
+  radioStationIndex: 0,
+  radioFreq: '94.7',
+  radioStationName: 'Hearthside Lofi',
+  radioStationMood: 'Warm Vinyl',
+  radioAccent: '#f5b027',
+  radioTrackTitle: 'Snow on Cedar Eaves',
+  radioVolume: 0.55,
+  radioPopupVisible: false,
+  radioPopupKey: 0,
+  unlockedRigs: ['pickup'],
+  activeRig: 'pickup',
+  quests: createInitialQuests(),
+  badges: [],
+  offlineEarned: 0,
+  offlineMinutes: 0,
+  wipersOn: false,
+  seasonId: getWeeklySeasonInfo().seasonId,
+  seasonLabel: getWeeklySeasonInfo().label,
+  seasonTimeLeft: getWeeklySeasonInfo().timeLeftLabel,
+  activeContractId: 'village_rush',
+  activeContractName: 'Village Square Rush',
+  contractTargetPct: 80,
+  contractCashMult: 1,
+  completedContracts: [],
+  melterUnlocked: false,
+  floatingPopups: [],
+  activeOrderName: 'Bakery Front',
+  activeOrderDistrict: 'Village Square',
+  activeOrderX: -11.4,
+  activeOrderZ: -7.4,
+  activeOrderTip: 10,
+  activeOrderDistM: 25,
+  ordersCompleted: 0,
+  waypoint: null,
+  stormEventActive: false,
+  stormEventName: '',
+  stormEventPct: 0,
+  stormEventReward: 0,
+  stormEventDistM: 0,
+  stormEventX: 0,
+  stormEventZ: 0,
+  stormEventRadius: 0,
+  inputDevice: detectInitialInputDevice(),
+  audioCaption: '',
+};
+
+function GameShell() {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<SnowplowGameEngine | null>(null);
+  const usernameRef = useRef('');
+  const [snap, setSnap] = useState<HudSnapshot>(INITIAL_SNAPSHOT);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+
+  useEffect(() => {
+    usernameRef.current = snap.username;
+  }, [snap.username]);
+
+  // Initialize Firebase connection check & auth listener
+  useEffect(() => {
+    void testConnection();
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      setUser(fbUser);
+      if (fbUser && fbUser.emailVerified) {
+        try {
+          const profile = await loadPlayerProfile(fbUser.uid);
+          if (profile) {
+            engineRef.current?.applyCloudProgress(profile);
+          }
+        } catch {
+          // Offline or no profile yet — local gameplay continues seamlessly
+        }
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Boot 3D game engine
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const autostart = params.get('autostart') === '1';
+
+    const engine = new SnowplowGameEngine(
+      mount,
+      (nextSnap) => {
+        setSnap(nextSnap);
+      },
+      autostart,
+      (payload) => {
+        const activeName = usernameRef.current;
+        if (activeName && auth.currentUser?.emailVerified) {
+          void pushCloudProgress(activeName, payload).catch(() => {
+            // Non-fatal offline sync failure
+          });
+        }
+      },
+    );
+    engineRef.current = engine;
+
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const isLoading = !snap.webglError && snap.loadingProgress < 100;
+  const showHud =
+    !snap.webglError &&
+    !isLoading &&
+    (snap.phase === 'playing' ||
+      snap.phase === 'paused' ||
+      snap.phase === 'sell' ||
+      snap.phase === 'upgrades' ||
+      snap.phase === 'shop' ||
+      snap.phase === 'rebirth' ||
+      ((snap.phase === 'settings' || snap.phase === 'leaderboard' || snap.phase === 'account' || snap.phase === 'contracts') &&
+        snap.previousPhaseBeforeModal !== 'title'));
+
+  const a11yClasses = [
+    snap.settings.highContrast ? 'a11y-high-contrast' : '',
+    snap.settings.colorblindMode ? 'a11y-colorblind' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <main className={`relative w-full h-dvh overflow-hidden bg-[#16202a] ${a11yClasses}`}>
+      {/* Screen-reader live region for key game events & audio cues */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {snap.phase === 'paused'
+          ? 'Game paused'
+          : snap.audioCaption || snap.toastText || (snap.stormEventActive ? `Storm Surge at ${snap.stormEventName}` : '')}
+      </div>
+
+      {/* Isolated WebGL canvas mount container */}
+      <div
+        ref={mountRef}
+        data-testid="game-canvas-mount"
+        className="fixed inset-0 w-full h-full"
+      />
+
+      {isLoading && (
+        <LoadingScreen progress={snap.loadingProgress} label={snap.loadingLabel} />
+      )}
+
+      {snap.webglError && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1f2a36] p-6 text-center text-[#fdf8f0]">
+          <div className="max-w-sm space-y-3 rounded-2xl border-2 border-[#f5b027]/40 p-6 bg-[#16202a] shadow-2xl">
+            <h1 className="text-2xl font-extrabold">3D Graphics Unavailable</h1>
+            <p className="text-sm text-[#adc2d6]">
+              Timberpeak Plow needs WebGL to render the snowy mountain valley. Please reload or enable hardware acceleration in your browser.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#b8372b] hover:bg-[#a02c22] text-sm font-bold cursor-pointer"
+            >
+              Reload Simulator
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!snap.webglError && !isLoading && snap.phase === 'title' && (
+        <TitleOverlay
+          cash={snap.cash}
+          level={snap.level}
+          rebirths={snap.rebirths}
+          rankTitle={snap.rankTitle}
+          username={snap.username}
+          inputDevice={snap.inputDevice}
+          tvSafeMargin={snap.settings.tvSafeMargin}
+          onStart={() => engineRef.current?.startShift(true)}
+          onFreeRoam={() => engineRef.current?.startShift(false)}
+          onOpenLeaderboard={() => engineRef.current?.openLeaderboard()}
+          onOpenSettings={() => engineRef.current?.openSettings()}
+          onOpenAccount={() => engineRef.current?.openAccount()}
+        />
+      )}
+
+      {showHud && (
+        <HudOverlay
+          snap={snap}
+          onOpenSell={() => engineRef.current?.openSell()}
+          onOpenUpgrades={() => engineRef.current?.openUpgrades()}
+          onOpenShop={() => engineRef.current?.openShop()}
+          onOpenRebirth={() => engineRef.current?.openRebirth()}
+          onOpenContracts={() => engineRef.current?.openContracts()}
+          onOpenMap={() => engineRef.current?.openMap()}
+          onOpenSettings={() => engineRef.current?.openSettings()}
+          onTogglePause={() => engineRef.current?.togglePause()}
+          onCycleBlade={() => engineRef.current?.cycleBlade()}
+          onCycleBladeHeight={() => engineRef.current?.cycleBladeHeight()}
+          onCycleCamera={() => engineRef.current?.cycleCamera()}
+          onHonkHorn={() => engineRef.current?.honkHorn()}
+          onClaimOffline={() => engineRef.current?.claimOfflineEarnings()}
+          onClaimQuest={(id) => engineRef.current?.claimQuest(id)}
+          onReturnDepot={() => engineRef.current?.returnToDepot()}
+          onSellHopper={() => engineRef.current?.sellTruckHopper()}
+          onStoreSilo={() => engineRef.current?.storeTruckHopperInSilo()}
+          onToggleRadio={() => engineRef.current?.toggleRadio()}
+          onPrevStation={() => engineRef.current?.prevRadioStation()}
+          onNextStation={() => engineRef.current?.nextRadioStation()}
+          onNextTrack={() => engineRef.current?.nextRadioTrack()}
+          onSetRadioVolume={(v) => engineRef.current?.setRadioVolume(v)}
+          onTouchControl={(key, pressed) => engineRef.current?.setTouchInput({ [key]: pressed })}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'paused' && (
+        <PauseModal
+          clearedPct={snap.clearedPct}
+          shiftCash={snap.shiftCash}
+          onResume={() => engineRef.current?.resume()}
+          onOpenShop={() => engineRef.current?.openUpgrades()}
+          onOpenSettings={() => engineRef.current?.openSettings()}
+          onRestart={() => engineRef.current?.startShift(snap.freeRoam)}
+          onTitle={() => engineRef.current?.returnToTitle()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'sell' && (
+        <SellModal
+          cash={snap.cash}
+          snowLoad={snap.snowLoad}
+          hopperCapacity={snap.hopperCapacity}
+          pendingSaleBonus={snap.pendingSaleBonus}
+          siloStored={snap.siloStored}
+          siloCapacity={snap.siloCapacity}
+          marketPrice={snap.marketPrice}
+          marketLabel={snap.marketLabel}
+          marketTrend={snap.marketTrend}
+          weatherCashMult={snap.weatherCashMult}
+          rebirthMult={snap.rebirthMult}
+          onSellHopper={() => engineRef.current?.sellTruckHopper()}
+          onStoreSilo={() => engineRef.current?.storeTruckHopperInSilo()}
+          onSellSilo={() => engineRef.current?.sellSiloStock()}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'upgrades' && (
+        <UpgradesModal
+          cash={snap.cash}
+          upgrades={snap.upgrades}
+          quests={snap.quests}
+          onBuy={(id) => engineRef.current?.purchaseUpgrade(id)}
+          onBuyMax={(id) => engineRef.current?.purchaseUpgradeMax(id)}
+          onClaimQuest={(id) => engineRef.current?.claimQuest(id)}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'shop' && (
+        <FleetShopModal
+          cash={snap.cash}
+          rebirths={snap.rebirths}
+          unlockedRigs={snap.unlockedRigs}
+          activeRig={snap.activeRig}
+          onSelectRig={(id) => engineRef.current?.selectOrBuyRig(id)}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'rebirth' && (
+        <RebirthModal
+          cash={snap.cash}
+          rebirths={snap.rebirths}
+          rebirthMult={snap.rebirthMult}
+          rebirthCost={snap.rebirthCost}
+          canRebirth={snap.canRebirth}
+          upgrades={snap.upgrades}
+          onRebirth={() => engineRef.current?.triggerRebirth()}
+          onBuyPerk={(id) => engineRef.current?.purchaseUpgrade(id)}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'summary' && snap.summary && (
+        <SummaryModal
+          summary={snap.summary}
+          onNext={() => engineRef.current?.nextStorm()}
+          onRetry={() => engineRef.current?.startShift(false)}
+          onOpenShop={() => engineRef.current?.openUpgrades()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'settings' && (
+        <SettingsModal
+          snap={snap}
+          onUpdateSettings={(partial) => engineRef.current?.updateSettings(partial)}
+          onSetRadioVolume={(v) => engineRef.current?.setRadioVolume(v)}
+          onResetProgress={() => engineRef.current?.resetAllProgress()}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'leaderboard' && (
+        <LeaderboardModal
+          currentUid={user?.uid ?? null}
+          currentUsername={snap.username}
+          onOpenAccount={() => engineRef.current?.openAccount()}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'account' && (
+        <AccountModal
+          snap={snap}
+          user={user}
+          onProfileSynced={(profile) => engineRef.current?.applyCloudProgress(profile)}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'contracts' && (
+        <ContractsModal
+          activeContractId={snap.activeContractId}
+          completedContracts={snap.completedContracts}
+          level={snap.level}
+          lifetimeCash={snap.lifetimeCash}
+          onSelectContract={(id) => engineRef.current?.startContract(id)}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      {!snap.webglError && snap.phase === 'map' && (
+        <ValleyMapModal
+          playerX={snap.playerX}
+          playerZ={snap.playerZ}
+          playerHeading={snap.playerHeading}
+          districtName={snap.districtName}
+          goldenCoords={snap.goldenCoords}
+          activeOrderName={snap.activeOrderName}
+          activeOrderX={snap.activeOrderX}
+          activeOrderZ={snap.activeOrderZ}
+          activeOrderTip={snap.activeOrderTip}
+          activeOrderDistM={snap.activeOrderDistM}
+          waypoint={snap.waypoint}
+          stormEventActive={snap.stormEventActive}
+          stormEventName={snap.stormEventName}
+          stormEventX={snap.stormEventX}
+          stormEventZ={snap.stormEventZ}
+          stormEventRadius={snap.stormEventRadius}
+          onSetWaypoint={(x, z) => engineRef.current?.setWaypoint(x, z)}
+          onClearWaypoint={() => engineRef.current?.clearWaypoint()}
+          onClose={() => engineRef.current?.closeOverlayModal()}
+        />
+      )}
+
+      <OfflineIndicator />
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <GameShell />
+    </ErrorBoundary>
+  );
+}
