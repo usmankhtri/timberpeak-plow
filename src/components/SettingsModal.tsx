@@ -431,7 +431,7 @@ export function SettingsModal({
                   >
                     Restore Backup
                   </button>
-                  <PWAInstallButton />
+                  {__PLATFORM__ === 'standalone' && <PWAInstallButton />}
                 </div>
 
                 {saveUnavailable() && (

@@ -61,7 +61,10 @@ export class SoundEngine {
   public setTabHidden(hidden: boolean): void {
     this.tabHidden = hidden;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.getTargetMasterGain(), this.ctx.currentTime, 0.05);
+      const gain = this.masterGain.gain;
+      gain.cancelScheduledValues(this.ctx.currentTime);
+      if (hidden) gain.setValueAtTime(0, this.ctx.currentTime);
+      else gain.setTargetAtTime(this.getTargetMasterGain(), this.ctx.currentTime, 0.05);
     }
     this.radio.setState(this.radioStationIndex, this.radioPlaying, this.radioVolume, this.muted || hidden);
   }

@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { initializePlatform } from './platform';
 import './index.css';
 
 if (typeof window !== 'undefined') {
@@ -15,4 +16,6 @@ if (typeof window !== 'undefined') {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const root = createRoot(document.getElementById('root')!);
+root.render(<main role="status" className="grid h-dvh place-items-center text-white">Loading Timberpeak Plow…</main>);
+void initializePlatform().then(() => root.render(<App />));

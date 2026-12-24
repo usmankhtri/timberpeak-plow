@@ -1,3 +1,4 @@
+import { platform } from '../platform';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -354,6 +355,8 @@ export class SnowplowGameEngine {
     this.initScene();
     if (this.webglError) return;
     this.bindEvents();
+    platform.subscribe(this.syncPlatform);
+    this.renderFrame();
 
     if (autostart) {
       this.emitLoading(100, 'Ready!');
@@ -369,6 +372,7 @@ export class SnowplowGameEngine {
   }
 
   private emitLoading(pct: number, label: string): void {
+    platform.loading(pct);
     this.loadingProgress = pct;
     this.loadingLabel = label;
     this.pushSnapshot();
@@ -777,7 +781,7 @@ export class SnowplowGameEngine {
   };
 
   private handleWheel = (e: WheelEvent): void => {
-    if (this.phase !== 'playing') return;
+    if (platform.blocked || this.phase !== 'playing') return;
     this.zoomLevel = THREE.MathUtils.clamp(this.zoomLevel + (e.deltaY > 0 ? 0.1 : -0.1), 0.72, 1.55);
   };
 
@@ -811,10 +815,17 @@ export class SnowplowGameEngine {
     else this.handleFocus();
   };
 
-  private handleFocus = (): void => {
+  private handleFocus = (): void => this.syncPlatform();
+
+  private syncPlatform = (): void => {
+    if (this.mountEl.parentElement) this.mountEl.parentElement.inert = platform.blocked;
+    this.audio.setTabHidden(platform.muted || document.hidden || this.webglError || !document.hasFocus());
+    if (platform.blocked) {
+      this.keysHeld.clear();
+      this.refreshInputState();
+    }
     this.lastTimestamp = performance.now();
     this.scheduleNextFrame();
-    if (!document.hidden) this.audio.setTabHidden(false);
   };
 
   private handleBlur = (): void => {
@@ -828,13 +839,14 @@ export class SnowplowGameEngine {
     this.save.lastSeenAt = Date.now();
     persistSaveData(this.save);
     this.audio.setTabHidden(true);
-    if (this.phase === 'playing') {
+    if (this.phase === 'playing' && (!platform.blocked || document.hidden || this.webglError)) {
       this.setPhase('paused');
       this.pushSnapshot();
     }
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    if (platform.blocked || this.webglError || document.hidden) return;
     // Allow normal typing inside modals (username input)
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
@@ -1002,7 +1014,15 @@ export class SnowplowGameEngine {
   }
 
   public startShift(freeRoam = false, silent = false): void {
+    if (platform.blocked || this.webglError) return;
     if (!silent) this.audio.unlock();
+    const point = this.phase === 'title' ? 'first' : this.phase === 'summary' ? 'summary' : 'restart';
+    void platform.transition(point, () => {
+      if (!this.disposed && !this.webglError) this.beginShift(freeRoam, silent);
+    });
+  }
+
+  private beginShift(freeRoam: boolean, silent: boolean) {
     this.audio.resetWarnings();
     this.keysHeld.clear();
     this.refreshInputState();
@@ -1071,12 +1091,16 @@ export class SnowplowGameEngine {
   }
 
   public resume(): void {
+    if (this.phase !== 'paused' || platform.blocked) return;
     this.audio.unlock();
-    this.keysHeld.clear();
-    this.refreshInputState();
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    this.setPhase('playing');
-    this.pushSnapshot();
+    void platform.transition('resume', () => {
+      if (this.disposed || this.webglError) return;
+      this.keysHeld.clear();
+      this.refreshInputState();
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      this.setPhase('playing');
+      this.pushSnapshot();
+    });
   }
 
   public togglePause(): void {
@@ -1633,7 +1657,9 @@ export class SnowplowGameEngine {
   }
 
   private setPhase(next: GamePhase): void {
+    if (next === 'playing' && document.hidden) next = 'paused';
     this.phase = next;
+    platform.playing(next === 'playing');
     document.body.dataset.state =
       next === 'title' ? 'title' : next === 'playing' ? 'playing' : next === 'summary' ? 'gameover' : 'paused';
   }
@@ -1651,7 +1677,7 @@ export class SnowplowGameEngine {
   }
 
   private scheduleNextFrame(): void {
-    if (this.disposed || this.webglError || document.hidden || this.frameId) return;
+    if (this.disposed || this.webglError || platform.blocked || document.hidden || this.frameId) return;
     if (this.isSoftwareGl) this.afterDraw(() => this.tick());
     else this.frameId = requestAnimationFrame(() => this.tick());
   }
@@ -1678,11 +1704,12 @@ export class SnowplowGameEngine {
 
   private tick(): void {
     this.frameId = 0;
-    if (this.disposed || this.webglError || document.hidden) return;
+    if (this.disposed || this.webglError || platform.blocked || document.hidden) return;
     const now = performance.now();
     const dt = Math.min(Math.max((now - this.lastTimestamp) / 1000, 0.001), 0.05);
     this.lastTimestamp = now;
     this.pollGamepad();
+    if (platform.blocked) return;
     this.elapsed += dt;
 
     let radioDirty = false;
@@ -2805,6 +2832,8 @@ export class SnowplowGameEngine {
 
   public dispose(): void {
     this.disposed = true;
+    platform.subscribe();
+    platform.playing(false);
     this.save.lastSeenAt = Date.now();
     persistSaveData(this.save);
     if (this.isSoftwareGl) clearTimeout(this.frameId);

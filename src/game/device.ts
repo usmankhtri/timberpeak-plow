@@ -30,7 +30,7 @@ export function detectInitialInputDevice(env?: DeviceEnv): InputDeviceKind {
   const coarsePointerNoHover =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse) and (hover: none)').matches;
-  return coarsePointerNoHover ? 'touch' : 'keyboard';
+  return coarsePointerNoHover || navigator.maxTouchPoints > 1 ? 'touch' : 'keyboard';
 }
 
 export function getFooterControlsHint(inputDevice: InputDeviceKind): string | null {

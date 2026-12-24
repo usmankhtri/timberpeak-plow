@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { SnowplowGameEngine } from './game/engine';
 import { createDefaultSettings, createDefaultUpgrades, getRebirthCost } from './game/rules';
 import { createInitialQuests, getWeeklySeasonInfo } from './game/missions';
 import { detectInitialInputDevice } from './game/device';
 import { HudSnapshot } from './game/types';
-import { auth, testConnection } from './firebase/config';
-import { loadPlayerProfile, pushCloudProgress } from './firebase/players';
 import { TitleOverlay } from './components/TitleOverlay';
 import { HudOverlay } from './components/HudOverlay';
 import { SellModal } from './components/SellModal';
@@ -17,8 +15,6 @@ import { PauseModal, SummaryModal } from './components/StatusModal';
 import { LoadingScreen } from './components/LoadingScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SettingsModal } from './components/SettingsModal';
-import { LeaderboardModal } from './components/LeaderboardModal';
-import { AccountModal } from './components/AccountModal';
 import { ContractsModal } from './components/ContractsModal';
 import { ValleyMapModal } from './components/ValleyMapModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
@@ -144,25 +140,34 @@ function GameShell() {
   const [snap, setSnap] = useState<HudSnapshot>(INITIAL_SNAPSHOT);
   const [user, setUser] = useState<FirebaseUser | null>(null);
 
-  // Initialize Firebase connection check & auth listener
+  type Cloud = typeof import('./firebase/standalone');
+  const [cloud, setCloud] = useState<Cloud>();
+  const cloudRef = useRef<Cloud | undefined>(undefined);
+
+  // Only the standalone build imports account services and UI.
   useEffect(() => {
-    void testConnection();
-    const unsub = onAuthStateChanged(auth, async (fbUser) => {
-      setUser(fbUser);
-      usernameRef.current = '';
-      if (fbUser && fbUser.emailVerified) {
-        try {
-          const profile = await loadPlayerProfile(fbUser.uid);
-          if (profile && auth.currentUser?.uid === fbUser.uid) {
-            usernameRef.current = profile.username;
-            engineRef.current?.applyCloudProgress(profile);
-          }
-        } catch {
-          // Offline or no profile yet — local gameplay continues seamlessly
+    if (__PLATFORM__ !== 'standalone') return;
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+    void import('./firebase/standalone').then(api => {
+      if (disposed) return;
+      cloudRef.current = api;
+      setCloud(api);
+      unsubscribe = api.onAuthStateChanged(api.auth, async fbUser => {
+        setUser(fbUser);
+        usernameRef.current = '';
+        if (!fbUser?.emailVerified) return;
+        const profile = await api.loadPlayerProfile(fbUser.uid).catch(() => null);
+        if (!disposed && profile && api.auth.currentUser?.uid === fbUser.uid) {
+          usernameRef.current = profile.username;
+          engineRef.current?.applyCloudProgress(profile);
         }
-      }
-    });
-    return () => unsub();
+      });
+    }).catch(() => { /* Offline or blocked authentication. Keep local play available. */ });
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+    };
   }, []);
 
   // Boot 3D game engine
@@ -171,7 +176,7 @@ function GameShell() {
     if (!mount) return;
 
     const params = new URLSearchParams(window.location.search);
-    const autostart = params.get('autostart') === '1';
+    const autostart = __PLATFORM__ === 'standalone' && params.get('autostart') === '1';
 
     const engine = new SnowplowGameEngine(
       mount,
@@ -181,8 +186,9 @@ function GameShell() {
       autostart,
       (payload) => {
         const activeName = usernameRef.current;
-        if (activeName && auth.currentUser?.emailVerified) {
-          void pushCloudProgress(activeName, payload).catch(() => {
+        const api = cloudRef.current;
+        if (activeName && api?.auth.currentUser?.emailVerified) {
+          void api.pushCloudProgress(activeName, payload).catch(() => {
             // Non-fatal offline sync failure
           });
         }
@@ -256,6 +262,7 @@ function GameShell() {
 
       {!snap.webglError && !isLoading && snap.phase === 'title' && (
         <TitleOverlay
+          accountsEnabled={!!cloud}
           cash={snap.cash}
           level={snap.level}
           rebirths={snap.rebirths}
@@ -389,8 +396,8 @@ function GameShell() {
         />
       )}
 
-      {!snap.webglError && snap.phase === 'leaderboard' && (
-        <LeaderboardModal
+      {cloud && !snap.webglError && snap.phase === 'leaderboard' && (
+        <cloud.LeaderboardModal
           currentUid={user?.uid ?? null}
           currentUsername={snap.username}
           onOpenAccount={() => engineRef.current?.openAccount()}
@@ -398,12 +405,12 @@ function GameShell() {
         />
       )}
 
-      {!snap.webglError && snap.phase === 'account' && (
-        <AccountModal
+      {cloud && !snap.webglError && snap.phase === 'account' && (
+        <cloud.AccountModal
           snap={snap}
           user={user}
           onProfileSynced={(profile) => {
-            if (auth.currentUser?.uid !== profile.ownerId) return;
+            if (cloud.auth.currentUser?.uid !== profile.ownerId) return;
             usernameRef.current = profile.username;
             engineRef.current?.applyCloudProgress(profile);
           }}
@@ -446,7 +453,7 @@ function GameShell() {
         />
       )}
 
-      <OfflineIndicator />
+      {__PLATFORM__ === 'standalone' && <OfflineIndicator />}
     </main>
   );
 }

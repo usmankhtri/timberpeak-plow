@@ -4,6 +4,7 @@ import { InputDeviceKind } from '../game/types';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface TitleOverlayProps {
+  accountsEnabled: boolean;
   cash: number;
   level: number;
   rebirths: number;
@@ -19,6 +20,7 @@ interface TitleOverlayProps {
 }
 
 export function TitleOverlay({
+  accountsEnabled,
   cash,
   level,
   rebirths,
@@ -54,7 +56,7 @@ export function TitleOverlay({
     >
       {/* Top Bar: Clean Player Profile Only */}
       <div className="flex items-start justify-end">
-        <button
+        {accountsEnabled && <button
           type="button"
           onClick={onOpenAccount}
           className="pointer-events-auto flex items-center gap-2 rounded-xl px-3.5 py-2 2xl:px-5 2xl:py-2.5 text-[#fdf8f0] border border-white/15 shadow-lg hover:bg-[#243140] transition-colors cursor-pointer"
@@ -65,7 +67,7 @@ export function TitleOverlay({
             {username ? `@${username}` : 'Sign In'}
             {rebirths > 0 ? ` · R${rebirths}` : ''}
           </span>
-        </button>
+        </button>}
       </div>
 
       {/* Hero Center-Left Title Lockup & Game Start */}
@@ -148,14 +150,14 @@ export function TitleOverlay({
 
         {/* Quiet Utility Row Only */}
         <div className="mt-3 sm:mt-4 flex flex-wrap items-center gap-2">
-          <button
+          {accountsEnabled && <button
             type="button"
             onClick={onOpenLeaderboard}
             className="flex items-center gap-1.5 px-3.5 py-2 2xl:px-4 2xl:py-2.5 rounded-xl bg-[#14202e]/82 hover:bg-[#223447] border border-white/10 text-xs 2xl:text-sm font-bold text-[#f7f2e8] cursor-pointer transition-colors"
           >
             <Trophy className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-[#fbbf24]" />
             <span>Leaderboard</span>
-          </button>
+          </button>}
           <button
             type="button"
             onClick={onOpenSettings}
@@ -164,7 +166,7 @@ export function TitleOverlay({
             <Settings className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-[#9ec5e6]" />
             <span>Settings</span>
           </button>
-          <PWAInstallButton compact />
+          {__PLATFORM__ === 'standalone' && <PWAInstallButton compact />}
         </div>
       </div>
 
