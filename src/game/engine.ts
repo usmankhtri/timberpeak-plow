@@ -1,3 +1,5 @@
+import { advance, circuit, coach, newRun, type Lesson, type Run, type Trip } from './firstDrive';
+import { makeLanterns } from './lanterns';
 import { AutoResolution } from './autoResolution';
 import { platform } from '../platform';
 import * as THREE from 'three';
@@ -215,6 +217,9 @@ export class SnowplowGameEngine {
   private readonly stormEvent: StormEventState = createStormEventState(14);
   private moundDrag = 0;
   private truckSnowAccum = 0.08;
+  private lesson: Lesson = null;
+  private run: Run | null = null;
+  private lanterns?: ReturnType<typeof makeLanterns>;
   private waypoint: { x: number; z: number } | null = null;
   private exhaustTimer = 0;
   private pointLights: THREE.PointLight[] = [];
@@ -407,6 +412,7 @@ export class SnowplowGameEngine {
     this.createEnvironment();
 
     this.camera = new THREE.PerspectiveCamera(34, w / Math.max(1, h), 0.2, 480);
+    this.frameTitle();
     this.camera.position.copy(this._camPos);
     this.camera.lookAt(this._camTarget);
 
@@ -651,7 +657,7 @@ export class SnowplowGameEngine {
   }
 
   private applyLightingMood(mood: LightingMood): void {
-    const p = MOOD_PRESETS[mood];
+    const p = MOOD_PRESETS[this.run ? 'dusk' : mood];
     this.sunLight.color.setHex(p.sunColor);
     this.sunLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
     this.hemiLight.color.setHex(p.hemiSky);
@@ -662,7 +668,7 @@ export class SnowplowGameEngine {
 
   private applyWeatherVisuals(): void {
     if (!this.scene || !this.sunLight || !this.hemiLight) return;
-    const mood = this.save.settings.mood || this.save.mood || 'golden';
+    const mood = this.run ? 'dusk' : this.save.settings.mood || this.save.mood || 'golden';
     const mp = MOOD_PRESETS[mood];
     const wp = WEATHER_PROFILES[this.weather.target];
 
@@ -670,6 +676,8 @@ export class SnowplowGameEngine {
     this._tintSkyColor.setHex(wp.skyTintHex);
     this._finalSkyColor.copy(this._baseSkyColor).lerp(this._tintSkyColor, this.weather.skyTintMix);
 
+    this.scene.environmentIntensity = this.run ? .08 + .035 * this.run.lit : 1;
+    if (this.run) this._finalSkyColor.setHex(0x24305b);
     if (this.scene.background instanceof THREE.Color) {
       this.scene.background.copy(this._finalSkyColor);
     } else {
@@ -684,10 +692,15 @@ export class SnowplowGameEngine {
       this.scene.fog = new THREE.FogExp2(this._finalSkyColor.getHex(), fogDensity);
     }
 
-    this.sunLight.intensity = mp.sunInt * this.weather.sunMult;
-    this.hemiLight.intensity = mp.hemiInt * this.weather.hemiMult;
+    this.sunLight.intensity = mp.sunInt * this.weather.sunMult * (this.run ? .34 : 1);
+    this.hemiLight.intensity = mp.hemiInt * this.weather.hemiMult * (this.run ? .65 : 1);
+    if (this.run) {
+      this.sunLight.color.setHex(0x9ebfff);
+      this.hemiLight.color.setHex(0x77aaff);
+      this.hemiLight.groundColor.setHex(0x9670bf);
+    }
     if (this.renderer) {
-      this.renderer.toneMappingExposure = Math.max(0.65, mp.exp + this.tierExposureOffset);
+      this.renderer.toneMappingExposure = this.run ? .46 : Math.max(0.65, mp.exp + this.tierExposureOffset);
     }
 
     // Sync gradient alpine sky dome uniforms smoothly with mood & weather
@@ -721,8 +734,8 @@ export class SnowplowGameEngine {
       }
     }
 
-    const isDuskMood = this.save.settings.mood === 'dusk';
-    const isGoldenMood = this.save.settings.mood === 'golden';
+    const isDuskMood = (!!this.run || this.save.settings.mood === 'dusk');
+    const isGoldenMood = !this.run && this.save.settings.mood === 'golden';
     const isBlizzard = this.weather.target === 'blizzard';
     const isOvercast = this.weather.target === 'overcast';
     const rawBeamOp = mp.beamOp + this.weather.beamBoost;
@@ -851,11 +864,14 @@ export class SnowplowGameEngine {
     if (platform.blocked || this.webglError || document.hidden) return;
     // Allow normal typing inside modals (username input)
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+    if (this.phase !== 'playing' && e.code.startsWith('Arrow')) return;
+    if (target?.closest('button, a') && (e.code === 'Space' || e.code === 'Enter')) return;
+    if (target?.matches('input, textarea, select')) {
       if (e.code === 'Escape') this.closeOverlayModal();
       return;
     }
 
+    if (e.altKey || e.metaKey || e.ctrlKey || e.code === 'Tab') return;
     if (this.inputDevice !== 'keyboard') {
       this.inputDevice = 'keyboard';
       this.pushSnapshot();
@@ -876,14 +892,28 @@ export class SnowplowGameEngine {
       return;
     }
 
+    if (this.phase === 'playing' && this.lesson !== 'drive' && this.lesson !== 'collect' && e.code === 'Enter' && !e.repeat) {
+      if (this.lesson === 'done') this.finishGuide();
+      else if (this.truck.snowLoad >= 1) this.sellTruckHopper();
+      return;
+    }
+    if (e.repeat && this.phase !== 'playing') return;
     if (e.repeat) {
-      this.keysHeld.add(code);
-      this.refreshInputState();
+      if (this.keysHeld.has(code)) this.refreshInputState();
       return;
     }
 
-    this.keysHeld.add(code);
-    this.refreshInputState();
+    if (this.phase === 'playing') {
+      this.keysHeld.add(code);
+      this.refreshInputState();
+    }
+
+    if (this.isModalPhase(this.phase) && code !== 'Escape' && code !== 'KeyP' &&
+        !(this.phase === 'map' && code === 'KeyM') &&
+        !(this.phase === 'settings' && code === 'KeyO') &&
+        !(this.phase === 'upgrades' && code === 'KeyB') &&
+        !(this.phase === 'shop' && code === 'KeyG') &&
+        !(this.phase === 'rebirth' && code === 'KeyK')) return;
 
     if (code === 'KeyM') {
       if (this.phase === 'map') this.closeOverlayModal();
@@ -930,7 +960,7 @@ export class SnowplowGameEngine {
       if (this.phase === 'settings') this.closeOverlayModal();
       else this.openSettings();
     } else if (code === 'KeyR' && (this.phase === 'playing' || this.phase === 'paused')) {
-      this.startShift(this.freeRoam);
+      this.restartShift();
     }
   };
 
@@ -1015,16 +1045,37 @@ export class SnowplowGameEngine {
     this.startShift(c.durationSec === 0);
   }
 
-  public startShift(freeRoam = false, silent = false): void {
+  public finishGuide(): void {
+    this.lesson = null;
+    this.save.guideDone = true;
+    persistSaveData(this.save);
+    this.pushSnapshot();
+  }
+
+  public restartShift(): void {
+    this.startShift(this.freeRoam, false, this.run ? 'lantern' : this.lesson ? 'lesson' : 'normal');
+  }
+
+  public startShift(freeRoam = false, silent = false, trip: Trip = 'normal'): void {
     if (platform.blocked || this.webglError) return;
     if (!silent) this.audio.unlock();
     const point = this.phase === 'title' ? 'first' : this.phase === 'summary' ? 'summary' : 'restart';
     void platform.transition(point, () => {
-      if (!this.disposed && !this.webglError) this.beginShift(freeRoam, silent);
+      if (!this.disposed && !this.webglError) this.beginShift(freeRoam, silent, trip);
     });
   }
 
-  private beginShift(freeRoam: boolean, silent: boolean) {
+  private beginShift(freeRoam: boolean, silent: boolean, trip: Trip) {
+    this.waypoint = null;
+    this.waypointBeaconGroup.visible = false;
+    this.run = trip === 'lantern' ? newRun() : null;
+    this.lesson = freeRoam && !this.run && (trip === 'lesson' || !this.save.guideDone) ? 'drive' : null;
+    if (this.run && !this.lanterns) {
+      this.lanterns = makeLanterns();
+      this.scene.add(this.lanterns.group);
+    }
+    if (this.lanterns) this.lanterns.group.visible = !!this.run;
+    this.applyLightingMood(this.save.settings.mood);
     this.audio.resetWarnings();
     this.keysHeld.clear();
     this.refreshInputState();
@@ -1062,20 +1113,21 @@ export class SnowplowGameEngine {
     this.stormEvent.progressPct = 0;
     this.stormEvent.cooldownTimer = 14;
     if (this.stormBeaconGroup) this.stormBeaconGroup.visible = false;
-    this.snowField.reset(this.save.stormLevel, contract.snowDepthMult);
+    this.snowField.reset(this.save.stormLevel, contract.snowDepthMult, !this.run);
+    this.orderBeaconGroup.visible = !this.run;
     this.snowDepthUnderBlade = this.snowField.sampleSnowDepthAt(
       this.truck.x + Math.sin(this.truck.heading) * 2.65,
       this.truck.z + Math.cos(this.truck.heading) * 2.65,
     );
     this.towers?.syncLevels(this.save.upgrades);
     this.applyRigVisuals();
+    this.setPhase('playing');
     this.syncTruckVisuals(0);
 
     this._desiredTarget.set(this.truck.x + 3, 0.4, this.truck.z - 1);
     this._camTarget.copy(this._desiredTarget);
     this._camPos.set(this.truck.x - 18, 23, this.truck.z + 24);
 
-    this.setPhase('playing');
     if (this.save.radioPlaying && !silent) this.triggerRadioPopup();
     this.pushToast(
       this.freeRoam
@@ -1117,13 +1169,19 @@ export class SnowplowGameEngine {
   }
 
   public returnToTitle(): void {
-    this.keysHeld.clear();
-    this.refreshInputState();
+    this.run = null;
+    this.lesson = null;
+    if (this.lanterns) this.lanterns.group.visible = false;
+    this.waypointBeaconGroup.visible = this.stormBeaconGroup.visible = false;
+    this.applyLightingMood(this.save.settings.mood);
+    this.truck = createInitialTruck(this.stats);
     this.setPhase('title');
+    this.syncTruckVisuals(0);
     this.pushSnapshot();
   }
 
   public unstuckTruck(): void {
+    if (this.run && this.run.lit < circuit.length) this.run.practice = true;
     this.truck.x = SPAWN_POINT.x;
     this.truck.z = SPAWN_POINT.z;
     this.truck.vx = 0;
@@ -1135,6 +1193,7 @@ export class SnowplowGameEngine {
   }
 
   public returnToDepot(): void {
+    if (this.run && this.run.lit < circuit.length) this.run.practice = true;
     this.truck.x = SELL_ZONE.x - 5.5;
     this.truck.z = SELL_ZONE.z;
     this.truck.vx = 0;
@@ -1462,6 +1521,7 @@ export class SnowplowGameEngine {
   public openLeaderboard(): void { this.openOverlay('leaderboard'); }
   public openAccount(): void { this.openOverlay('account'); }
   public openContracts(): void { this.openOverlay('contracts'); }
+  public clearedRoads() { return this.snowField.clearedRoads(); }
   public openMap(): void { this.openOverlay('map'); }
 
   public setWaypoint(x: number, z: number): void {
@@ -1505,6 +1565,10 @@ export class SnowplowGameEngine {
     this.truckSnowAccum = Math.max(0.05, this.truckSnowAccum * 0.25);
     this.fullWarned = false;
     this.snowSoldShift += amt;
+    if (this.lesson) {
+      this.lesson = 'done';
+      this.save.guideDone = true;
+    }
     this.addCash(payout);
     this.awardXp(amt * 1.4);
     persistSaveData(this.save);
@@ -1648,6 +1712,7 @@ export class SnowplowGameEngine {
   }
 
   public setTouchInput(partial: Partial<InputState>): void {
+    if (this.phase !== 'playing') return;
     this.audio.unlock();
     this.inputDevice = 'touch';
     if (partial.forward !== undefined) this.input.forward = partial.forward;
@@ -1660,6 +1725,11 @@ export class SnowplowGameEngine {
 
   private setPhase(next: GamePhase): void {
     if (next === 'playing' && document.hidden) next = 'paused';
+    if (next !== 'playing') {
+      this.keysHeld.clear();
+      this.refreshInputState();
+    }
+    if (next === 'playing') this.lastTimestamp = performance.now();
     this.phase = next;
     this.autoResolution.clearSample();
     platform.playing(next === 'playing');
@@ -1705,11 +1775,30 @@ export class SnowplowGameEngine {
     this.frameId = window.setTimeout(poll, 5);
   }
 
+  private frameTitle(): void {
+    const sway = this.save.settings.reducedMotion ? 0 : Math.sin(this.elapsed * .15) * .075;
+    const a = .80 + sway;
+    const distance = Math.max(11.6, 19 / this.camera.aspect);
+    const shift = distance * Math.min(.33, this.camera.aspect * .126);
+    this._camTarget.set(Math.cos(a) * shift, 1.28, SPAWN_POINT.z + Math.sin(a) * shift);
+    this._camPos.set(this._camTarget.x + Math.sin(a) * distance, 4.45, this._camTarget.z - Math.cos(a) * distance);
+    if (this.camera.fov !== 34) {
+      this.camera.fov = 34;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
   private tick(): void {
     this.frameId = 0;
     if (this.disposed || this.webglError || platform.blocked || document.hidden) return;
     const now = performance.now();
     const frameSeconds = (now - this.lastTimestamp) / 1000;
+    // Cap idle title rendering, keeping the full interval for animation.
+    if (this.phase === 'title' && !this.redraw && frameSeconds < (this.save.settings.reducedMotion ? .25 : .032)) {
+      this.pollGamepad();
+      this.scheduleNextFrame();
+      return;
+    }
     const dt = Math.min(Math.max(frameSeconds, 0.001), 0.05);
     if (this.phase === 'playing' && this.save.settings.graphicsPreset === 'auto' && !this.isSoftwareGl) {
       const ratio = this.autoResolution.sample(frameSeconds, this.renderer.getPixelRatio());
@@ -1787,16 +1876,11 @@ export class SnowplowGameEngine {
     }
 
     if (this.phase === 'title') {
-      const a = 0.68 + Math.sin(this.elapsed * 0.12) * 0.56;
-      this._desiredCamPos.set(Math.sin(a) * 52, 23 + Math.sin(this.elapsed * 0.18) * 1.4, Math.cos(a) * 52);
-      this._desiredTarget.set(2, 2.2, 0);
-      const damp = 1 - Math.exp(-3.2 * dt);
-      this._camPos.lerp(this._desiredCamPos, damp);
-      this._camTarget.lerp(this._desiredTarget, damp);
+      this.frameTitle();
       this.sellArrowGroup.visible = false;
       this.audio.updateContinuous(false, 0, 0, false, dt, false);
     } else if (this.phase === 'playing') {
-      this.updatePlaying(dt);
+      this.updatePlaying(dt, frameSeconds);
     } else {
       this.audio.updateContinuous(false, 0, 0, false, dt, false);
     }
@@ -1845,7 +1929,11 @@ export class SnowplowGameEngine {
     this.scheduleNextFrame();
   }
 
-  private updatePlaying(dt: number): void {
+  private updatePlaying(dt: number, frameSeconds: number): void {
+    // The trial uses active elapsed time, independently of the physics step cap.
+    if (this.run && this.run.lit < circuit.length && (this.run.seconds || this.input.forward || this.input.backward)) {
+      this.run.seconds += frameSeconds;
+    }
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
       return;
@@ -1896,6 +1984,7 @@ export class SnowplowGameEngine {
     );
 
     if (phys.unstuckTriggered) {
+      if (this.run && this.run.lit < circuit.length) this.run.practice = true;
       this.pushToast('Auto-Unstuck!');
     }
 
@@ -1925,6 +2014,23 @@ export class SnowplowGameEngine {
           this.audio.playNpcHonk();
         }
       }
+    }
+
+    if (this.run && this.lanterns) {
+      const run = this.run;
+      if (advance(run, this.truck.x, this.truck.z, this.save.lanternBest ?? 0)) {
+        this.particles.emitGoldBurst(this.truck.x, this.truck.z);
+        this.audio.playGoldDrift();
+        this.pushAudioCaption('Lantern lit');
+        if (run.record) {
+          this.save.lanternBest = run.seconds;
+          persistSaveData(this.save);
+        }
+      }
+      this.lanterns.update(run.lit, this.save.settings.reducedMotion ? 0 : run.seconds);
+    }
+    if (this.lesson) {
+      this.lesson = coach(this.lesson, Math.hypot(this.truck.x, this.truck.z - SPAWN_POINT.z), this.truck.snowLoad);
     }
 
     // Dynamic Depot utility zone interactions
@@ -1990,7 +2096,7 @@ export class SnowplowGameEngine {
     }
 
     // Check active multi-drop Town Order completion (tips go into pendingSaleBonus until sold!)
-    if (isInsideOrderStop(this.truck.x, this.truck.z, this.activeOrder.stop)) {
+    if (!this.run && isInsideOrderStop(this.truck.x, this.truck.z, this.activeOrder.stop)) {
       const tip = this.activeOrder.tipReward;
       const stopName = this.activeOrder.stop.name;
       this.pendingSaleBonus += tip;
@@ -2017,16 +2123,19 @@ export class SnowplowGameEngine {
     // Hovering 3D Guide Arrow (Sell Pad when >= 80% full, else Waypoint, else Active Order)
     const loadPct = this.truck.snowLoad / Math.max(1, this.stats.hopperCapacity);
     const arrowMat = (this.sellArrowGroup.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
-    if (this.save.settings.showSellArrow && this.save.settings.cameraMode !== 'hood') {
-      const target =
-        loadPct >= 0.8
+    const light = this.run && circuit[this.run.lit];
+    if ((!this.run || light) && this.save.settings.showSellArrow && this.save.settings.cameraMode !== 'hood') {
+      const target = light ? { ...light, color: 0xffb928 } :
+        (this.lesson && this.lesson !== 'done') || loadPct >= 0.8
           ? { x: SELL_ZONE.x, z: SELL_ZONE.z, color: 0x10b981 }
           : this.waypoint
             ? { x: this.waypoint.x, z: this.waypoint.z, color: 0xf43f5e }
+            : this.stormEvent.active && this.stormEvent.zone
+            ? { x: this.stormEvent.zone.x, z: this.stormEvent.zone.z, color: 0xf97316 }
             : { x: this.activeOrder.stop.x, z: this.activeOrder.stop.z, color: 0x22d3ee };
       this.sellArrowGroup.visible = true;
       arrowMat.color.setHex(target.color);
-      const bob = Math.sin(this.elapsed * 5.0) * 0.25;
+      const bob = this.save.settings.reducedMotion ? 0 : Math.sin(this.elapsed * 5.0) * 0.25;
       this.sellArrowGroup.position.set(this.truck.x, 4.1 + bob, this.truck.z);
       this.sellArrowGroup.rotation.y = Math.atan2(target.x - this.truck.x, target.z - this.truck.z);
     } else {
@@ -2099,7 +2208,7 @@ export class SnowplowGameEngine {
       dt,
       this.save.stormLevel,
       this.stats.globalCashMult * contract.cashMult * this.getDifficultyCashMult(),
-      this.phase === 'playing',
+      this.phase === 'playing' && !this.lesson && !this.run,
       zonePct,
     );
     if (stormRes.started) {
@@ -2142,7 +2251,7 @@ export class SnowplowGameEngine {
 
     // Periodically respawn collected Golden Drifts during endless play
     this.goldenRespawnTimer += dt;
-    if (this.goldenRespawnTimer >= 40) {
+    if (!this.run && this.goldenRespawnTimer >= 40) {
       this.goldenRespawnTimer = 0;
       this.snowField.respawnOneGoldenDrift();
     }
@@ -2394,7 +2503,7 @@ export class SnowplowGameEngine {
 
     // Dynamic volumetric headlight cones, ground reflection, snow-bank bounce & lit snowfall!
     const isDarkOrStorm =
-      this.save.settings.mood === 'dusk' ||
+      (!!this.run || this.save.settings.mood === 'dusk') ||
       this.weather.target === 'blizzard' ||
       this.weather.target === 'overcast';
     const showRealSpot = this.resolvedTier !== 'low';
@@ -2457,7 +2566,7 @@ export class SnowplowGameEngine {
         );
       }
     }
-    const isHood = this.save.settings.cameraMode === 'hood';
+    const isHood = this.phase !== 'title' && this.save.settings.cameraMode === 'hood';
     this.truckRig.cabInteriorGroup.visible = isHood;
     for (let i = 0; i < this.truckRig.cabExteriorHidden.length; i++) {
       this.truckRig.cabExteriorHidden[i].visible = !isHood;
@@ -2565,7 +2674,8 @@ export class SnowplowGameEngine {
 
   private moveMenuFocus(dir: -1 | 1): void {
     const scope = (document.querySelector('[role="dialog"]') as HTMLElement | null) ?? document.body;
-    const nodes = scope.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled)');
+    const nodes = Array.from(scope.querySelectorAll<HTMLElement>('button:enabled, input:enabled, select:enabled'))
+      .filter(node => node.getClientRects().length > 0);
     if (nodes.length === 0) return;
     const active = document.activeElement as HTMLElement | null;
     let idx = -1;
@@ -2680,7 +2790,9 @@ export class SnowplowGameEngine {
     }
 
     edge(0, btnA, () => {
-      if (this.getActiveZonePrompt() !== 'none') this.interactWithActiveZone();
+      if (this.lesson === 'done') this.finishGuide();
+      else if (this.lesson === 'sell') this.sellTruckHopper();
+      else if (this.getActiveZonePrompt() !== 'none') this.interactWithActiveZone();
     });
     edge(4, btnLb, () => this.honkHorn());
     edge(5, btnRb, () => this.cycleCamera());
@@ -2700,6 +2812,10 @@ export class SnowplowGameEngine {
     const contract = getContractDef(this.save.activeContractId);
     this.onSnapshot({
       phase: this.phase,
+      guideDone: !!this.save.guideDone,
+      lesson: this.lesson,
+      run: this.run && { ...this.run },
+      lanternBest: this.save.lanternBest ?? 0,
       cash: Math.round(this.save.cash),
       lifetimeCash: Math.round(this.save.lifetimeCash),
       totalSnowCleared: Math.round(this.save.totalSnowCleared),

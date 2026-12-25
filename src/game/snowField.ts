@@ -280,6 +280,25 @@ export class SnowField {
     this.reset(1);
   }
 
+  // Snapshot only when opening the map. Coalesce contiguous cleared cells
+  // into single horizontal segments instead of rendering a node per cell.
+  public clearedRoads() {
+    const rows: Array<{x:number; z:number; width:number}> = [];
+    for (let z = 0; z < SNOW_GRID_SIZE; z++) {
+      let first = -1;
+      for (let x = 0; x <= SNOW_GRID_SIZE; x++) {
+        const i = z * SNOW_GRID_SIZE + x;
+        if (x < SNOW_GRID_SIZE && this.isRoad[i] && this.depth[i] <= .24) {
+          if (first < 0) first = x;
+        } else if (first >= 0) {
+          rows.push({ x: this.gridToWorld(first) - SNOW_CELL_SIZE / 2, z: this.gridToWorld(z), width: (x-first) * SNOW_CELL_SIZE });
+          first = -1;
+        }
+      }
+    }
+    return rows;
+  }
+
   public gridToWorld(g: number): number {
     return -WORLD_PLAYABLE_RADIUS + (g + 0.5) * SNOW_CELL_SIZE;
   }
@@ -313,7 +332,7 @@ export class SnowField {
     return out;
   }
 
-  public reset(stormLevel: number, snowDepthMult = 1.0): void {
+  public reset(stormLevel: number, snowDepthMult = 1.0, bonusDrifts = true): void {
     this.clearedRoadCells = 0;
     this.bermField.fill(0);
 
@@ -357,7 +376,7 @@ export class SnowField {
     const activeCount = Math.min(this.goldenDrifts.length, 6 + stormLevel);
     for (let i = 0; i < this.goldenDrifts.length; i++) {
       const gd = this.goldenDrifts[i];
-      const active = i < activeCount;
+      const active = bonusDrifts && i < activeCount;
       gd.collected = !active;
       gd.mesh.visible = active;
     }

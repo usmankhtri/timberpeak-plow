@@ -312,7 +312,7 @@ export function createDefaultSettings(): GameSettings {
     autoUnstuck: true,
     fallingSnow: true,
     cameraShake: 0.8,
-    reducedMotion: false,
+    reducedMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
     highContrast: false,
     colorblindMode: false,
     audioSubtitles: false,
@@ -976,6 +976,9 @@ export function parseSave(raw: string): SaveData {
     xp: Math.min(100_000_000, numOr(parsed.xp, 0)),
     level: Math.max(1, numOr(parsed.level, 1)),
     bestScore: numOr(parsed.bestScore, 0),
+    guideDone: parsed.guideDone === true,
+    lanternBest: typeof parsed.lanternBest === 'number' && Number.isFinite(parsed.lanternBest) &&
+      parsed.lanternBest > 0 && parsed.lanternBest < Number.MAX_SAFE_INTEGER ? parsed.lanternBest : 0,
     stormLevel: Math.max(1, numOr(parsed.stormLevel, 1)),
     siloStored: amountOrZero(parsed.siloStored),
     muted: Boolean(parsed.muted),

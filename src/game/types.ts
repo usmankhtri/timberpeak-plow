@@ -195,6 +195,8 @@ export interface MarketState {
 }
 
 export interface SaveData {
+  guideDone?: boolean;
+  lanternBest?: number;
   saveVersion: number;
   cash: number;
   lifetimeCash: number;
@@ -240,6 +242,10 @@ export interface ShiftSummary {
 }
 
 export interface HudSnapshot {
+  guideDone: boolean;
+  lesson: import('./firstDrive').Lesson;
+  run: import('./firstDrive').Run | null;
+  lanternBest: number;
   phase: GamePhase;
   cash: number;
   lifetimeCash: number;
