@@ -28,7 +28,7 @@ The audit currently reports three moderate build-tool advisories. See [source fi
 | `build:portal` | `build/portal/` | No SDK, ads, authentication or worker |
 | `build:poki` | `build/poki/` | Poki v2 |
 | `build:crazygames` | `build/crazygames/` | Basic, no ads |
-| `build:crazygames-full` | `build/crazygames-full/` | Full, midgame only |
+| `build:crazygames-full` | `build/crazygames-full/` | Full, midgame and eligible pause banner |
 | `build:gamepix` | `build/gamepix/` | GamePix v3 manual lifecycle |
 | `build:gamedistribution` | `build/gamedistribution/` | Dashboard hash required |
 
@@ -38,18 +38,13 @@ For GameDistribution set `VITE_GD_GAME_ID` in the local process or an ignored `.
 
 Serve the selected folder over HTTP. For example, `npm run preview -- --outDir build/poki --host 127.0.0.1 --port 4181`. Use separate ports or fresh browser profiles to isolate storage and prevent a standalone service worker from intercepting portal tests. A local SDK-free fallback cannot prove that hosted integration works.
 
-Create one ZIP per target from the **contents** of its directory. This PowerShell example produces the five SDK-independent or ID-free candidates in the local handoff. Run with fresh output names.
-
-```powershell
-$out = New-Item -ItemType Directory -Force build/submissions
-foreach ($name in 'portal','poki','crazygames','crazygames-full','gamepix') {
-  $dir = (Resolve-Path "build/$name").Path
-  $archive = Join-Path $out.FullName "timberpeak-$name.zip"
-  [IO.Compression.ZipFile]::CreateFromDirectory($dir, $archive)
-}
-```
+Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the latest local set in `build/submissions-review/`. Earlier submissions folders contain older builds.
 
 Each verified archive has index.html at the root and three relative assets. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
+
+## Advertising
+
+See the [placement and activation guide](DEPOT_RELEASE.md) before enabling inventory. The default standalone configuration has no unit. No portal ZIP contains Google Publisher Tag. CrazyGames Full requires separate eligibility.
 
 ## Portal validation
 

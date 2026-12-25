@@ -7,17 +7,21 @@ The original production build came from a Git archive of `1b9ae3f`, using the sa
 | Output | Raw JS | Gzip JS |
 | --- | ---: | ---: |
 | Original single bundle | 1,772,271 | 490,334 |
-| Standalone loader and game | 1,165,094 | 316,714 |
-| Standalone account chunk | 602,662 | 179,252 |
-| Generic portal | 1,160,269 | 314,947 |
-| Poki | 1,160,786 | 315,168 |
-| CrazyGames Basic | 1,160,953 | 315,222 |
-| CrazyGames Full | 1,161,063 | 315,277 |
-| GamePix | 1,160,874 | 315,182 |
+| Standalone loader and game | 1,168,956 | 320,967 |
+| Standalone account chunk | 602,662 | 179,251 |
+| Generic portal | 1,164,133 | 319,276 |
+| Poki | 1,164,650 | 319,499 |
+| CrazyGames Basic | 1,164,817 | 319,552 |
+| CrazyGames Full | 1,166,459 | 320,283 |
+| GamePix | 1,164,738 | 319,513 |
 
-After the landscape and Lantern Run update, generic portal compressed JS is about 36% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 495,966 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
+After the depot update, generic portal compressed JS is about 35% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 500,218 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
 
 The idle title limits redraws to roughly 30 Hz or 4 Hz with reduced motion. Active driving keeps the existing adaptive renderer. Lantern meshes are created on the first run and reused. The illuminated road edges share an instanced mesh. Static SVG terrain is memoized and the map collects cleared road spans only when opened.
+
+## Depot observation
+
+At 960×540 on Low, a short headless Chrome observation of the development build at spawn measured roughly 263 WebGL draws per rendered frame after batching wheel and chalet details, down from about 272 in the earlier sample. This counts four WebGL2 draw entry points over 120 animation callbacks after warm-up. The camera stayed near spawn. This is a draw count for one scene. Mobile frame time, battery use and heat remain unmeasured. The shop creates its preview scene on first use, reuses the existing renderer and stops drawing when the menu is stable.
 
 ## Chrome observations before the landscape update
 
@@ -33,7 +37,7 @@ An earlier standalone sample observed 212 callbacks in 4.009 s (~52.9/s). Callba
 
 ## Implementation
 
-- Auto keeps the original device-based tier. On high-DPR displays it reduces DPR by 0.25 toward 1 after a six-second play sample below 28 FPS. Three consecutive windows at 52 FPS or higher permit a 0.25 step back to the original cap. Manual Low, Balanced (medium), High and Ultra stay fixed. Tests use synthetic intervals.
+- Auto starts on Low with software rendering, four or fewer logical cores or a reported memory hint of 4 GB or lower. Coarse pointers and short viewports start at most on Balanced. On high-DPR displays it reduces DPR by 0.25 toward 1 after a six-second play sample below 28 FPS. Three consecutive windows at 52 FPS or higher permit a 0.25 step back to the original cap. Manual Low, Balanced (medium), High and Ultra stay fixed. Tests use synthetic intervals.
 - Low skips shadows and uses DPR 1. Balanced caps DPR at 1.5 with 512 shadows. High and Ultra cap at 2 with 1024 and 2048 shadows. Ultra alone can enable bloom. Software GL retains its fence and uses a 16 ms post-fence delay in place of 80 ms. This path requires hardware-specific verification.
 - Dirty rectangles still drive the 192² map computation with unchanged shader math. Flushing once at the end of a driving step catches ruts even when full. Reset smoothing reuses a 147,456-byte array. Coalescing distant changes can expand the dirty rectangle. GPU map uploads are still full texture updates. Profile before adding subregion complexity.
 - Keep pooled spray and instanced geometry. Flake attribute uploads cover the active range. Static menus continue polling input and advancing audio fades. Changes and resizing invalidate the scene. The audio master is silenced during host suspension.
