@@ -20,11 +20,14 @@ const server = http.createServer((req, res) => {
 });
 
 async function run(browser, target) {
-  root = path.resolve(target === 'standalone' ? 'dist' : 'build/' + target);
+  const banner = target === 'banner';
+  const lesson = target === 'lesson';
+  const build = banner ? 'crazygames-full' : lesson ? 'portal' : target;
+  root = path.resolve(build === 'standalone' ? 'dist' : 'build/' + build);
   const url = 'http://127.0.0.1:' + server.address().port + '/game/';
   const mobile = target === 'gamepix';
   const context = await browser.newContext({
-    viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 540 },
+    viewport: banner ? {width:1500,height:700} : mobile ? { width: 390, height: 844 } : { width: 960, height: 540 },
     hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block',
   });
   const page = await context.newPage();
@@ -35,6 +38,19 @@ async function run(browser, target) {
   await page.route('**/*', route => {
     const request = route.request().url();
     if (request.startsWith(url)) return route.continue();
+    if (banner && request === 'https://sdk.crazygames.com/crazygames-sdk-v3.js') {
+      return route.fulfill({contentType:'text/javascript', body:`
+        window.requests = [];
+        window.clears = [];
+        window.CrazyGames = {SDK:{
+          init:async()=>{}, environment:'local',
+          game:{settings:{},addSettingsChangeListener(){},loadingStart(){},loadingStop(){},gameplayStart(){},gameplayStop(){}},
+          banner:{
+            async requestBanner(o){ window.requests.push(o); document.getElementById(o.id).textContent = 'QA'; },
+            clearBanner(id){ window.clears.push(id); document.getElementById(id).textContent = ''; }
+          }
+        }};`});
+    }
     hosts.add(new URL(request).hostname);
     return route.abort();
   });
@@ -46,7 +62,7 @@ async function run(browser, target) {
       window.AudioContext = undefined;
     } else if (!localStorage.getItem(key)) {
       localStorage.setItem(key, JSON.stringify({
-        cash: 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
+        guideDone: target === 'banner', cash: target === 'lesson' ? 0 : 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
       }));
     }
   }, { key, target });
@@ -57,10 +73,71 @@ async function run(browser, target) {
     await page.waitForSelector('[data-start]');
     if (target === 'standalone') await page.getByText('Sign In', { exact: true }).waitFor();
     else assert.equal(await page.getByText('Sign In', { exact: true }).count(), 0);
-    if (mobile) await page.locator('[data-start]').tap();
+    if (lesson) {
+      await page.getByText('How to play').click();
+      await page.getByText('Start guided drive').click();
+    } else if (mobile) await page.locator('[data-start]').tap();
     else await page.locator('[data-start]').click();
     await state('playing');
-    if (mobile) {
+    if (banner) {
+      await wait(600);
+      // Accelerate only the elapsed play clock. Wait out the real menu dwell time.
+      await page.evaluate(() => {
+        const now = performance.now.bind(performance);
+        performance.now = () => now() + 46000;
+      });
+      await wait(800);
+      await page.keyboard.press('p');
+      await state('paused');
+      await wait(600);
+      assert.deepEqual(await page.evaluate(() => window.requests), []);
+      await page.waitForFunction(() => window.requests.length === 1);
+      const id = 'timberpeak-menu-banner';
+      assert.deepEqual(await page.evaluate(() => window.requests), [{id,width:300,height:250}]);
+      const rect = await page.locator('#' + id).boundingBox();
+      const panel = await page.locator('.panel').boundingBox();
+      assert.ok(rect.x - panel.x - panel.width >= 24);
+      await page.setViewportSize({width:844,height:390});
+      await page.waitForFunction(() => window.clears.length > 0);
+      assert.deepEqual(await page.evaluate(() => window.clears), [id]);
+      await page.getByText('Resume', {exact:true}).click();
+      await state('playing');
+      assert.equal(await page.locator('#' + id).count(),0);
+    } else if (lesson) {
+      await page.waitForSelector('[data-lesson=drive]');
+      await page.keyboard.down('w');
+      await page.getByText('Sell',{exact:true}).waitFor();
+      await page.keyboard.up('w');
+      await page.keyboard.press('Enter');
+      const sell = page.getByRole('button',{name:/Sell load/});
+      const dollars = Number((await sell.innerText()).split('$').pop().replace(/,/g,''));
+      assert.ok(dollars > 0);
+      await page.waitForSelector('[data-lesson-action]:focus');
+      await page.keyboard.press('Enter');
+      const save = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)),key);
+      assert.equal((await save()).cash,dollars);
+      await page.getByText('Visit workshop').click();
+      await page.getByText('Preview wider blade').click();
+      await page.getByText('Show current blade').waitFor();
+      await page.getByLabel('Rotate truck left').click();
+      await page.getByText('Practice steering').click();
+      await page.waitForSelector('[data-lesson=steer]');
+      assert.equal((await save()).upgrades.blade,0);
+      assert.equal((await save()).guideDone,false);
+      await page.keyboard.down('w');
+      await page.keyboard.down('a');
+      await page.waitForSelector('[data-lesson=done]');
+      await page.keyboard.up('a');
+      await page.keyboard.up('w');
+      await page.getByText('Drive',{exact:true}).click();
+      assert.equal((await save()).guideDone,true);
+      await page.reload();
+      await page.getByText('Replay tutorial').click();
+      await page.getByText('Start guided drive').click();
+      await page.getByText('Skip',{exact:true}).click();
+      await state('playing');
+      assert.equal(await page.locator('[data-lesson]').count(),0);
+    } else if (mobile) {
       const layout = await page.locator('canvas').boundingBox();
       assert.ok(layout.height > layout.width);
       assert.ok(await page.locator('canvas').evaluate(c => c.clientWidth > c.clientHeight), 'landscape scene');

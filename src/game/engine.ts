@@ -881,7 +881,10 @@ export class SnowplowGameEngine {
     // Allow normal typing inside modals (username input)
     const target = e.target as HTMLElement | null;
     if (this.phase !== 'playing' && e.code.startsWith('Arrow')) return;
-    if (target?.closest('button, a') && (e.code === 'Space' || e.code === 'Enter')) return;
+    if (target?.closest('button, a') && (e.code === 'Space' || e.code === 'Enter')) {
+      if (e.repeat && this.lesson) e.preventDefault();
+      return;
+    }
     if (target?.matches('input, textarea, select')) {
       if (e.code === 'Escape') this.closeOverlayModal();
       return;
@@ -909,6 +912,9 @@ export class SnowplowGameEngine {
     }
 
     if (this.phase === 'playing' && this.lesson !== 'drive' && this.lesson !== 'collect' && e.code === 'Enter' && !e.repeat) {
+      // The modal focuses its first action immediately. Consume this key so
+      // opening the scale cannot also click the new Sell load button.
+      e.preventDefault();
       if (this.lesson === 'done') this.finishGuide();
       else if (this.lesson === 'workshop') this.openUpgrades();
       else if (this.lesson === 'sell') this.openSell();
