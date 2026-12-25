@@ -14,7 +14,7 @@ Official documentation reviewed for this release. A local build qualifies for te
 | itch.io | Generic portal candidate | Preview a draft on desktop and touch devices. |
 | Newgrounds | Generic portal candidate | Verify original authorship, content eligibility and iframe preview. |
 
-All portal outputs use relative files, WebGL2 and responsive layouts. They exclude Google sign-in, Firebase, the standalone leaderboard, install UI, service worker and social metadata. No tracker, outbound link, rewarded ad or simulated ad is shipped. Host lifecycle calls provide the only portal telemetry. The HTML entry is at archive root. Use HTTP(S), never a file URL. Browser storage may be partitioned by host or top-level site, blocked, evicted or lost in private mode. Test a return visit in the real embed. The Vercel save does not automatically follow a player to another origin.
+All portal outputs use relative files, WebGL2 and responsive layouts. They exclude username sign-in, Firebase, the standalone leaderboard, install UI, service worker and social metadata. No tracker, outbound link, rewarded ad or simulated ad is shipped. Host lifecycle calls provide the only portal telemetry. The HTML entry is at archive root. Use HTTP(S), never a file URL. Browser storage may be partitioned by host or top-level site, blocked, evicted or lost in private mode. Test a return visit in the real embed. The Vercel save does not automatically follow a player to another origin.
 
 ## Poki
 

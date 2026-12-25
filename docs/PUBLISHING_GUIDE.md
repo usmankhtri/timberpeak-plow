@@ -1,12 +1,20 @@
 # Timberpeak Plow publishing guide
 
-Local review branch `codex/multiplatform-publishing` starts at `1b9ae3f` in [the project repository](https://github.com/usmankhtri/timberpeak-plow). The default build remains the standalone app for [timberpeak.vercel.app](https://timberpeak.vercel.app/). No production deployment, Firebase rules update, account submission or agreement is part of this work.
+Local review branch `codex/multiplatform-publishing` starts at `1b9ae3f` in [the project repository](https://github.com/usmankhtri/timberpeak-plow). The default build remains the standalone app for [timberpeak.vercel.app](https://timberpeak.vercel.app/). No production deployment, live Firebase rules update, account submission or agreement is part of this work.
 
 ## Standalone release checks
 
 The production canonical URL is https://timberpeak.vercel.app/. The sitemap and robots file point to it. For a new domain update both files, the canonical, the social URLs and structured data together. Verify the 1200×630 social image, crawler access, indexing and search appearance after deployment. The [Google title guidance](https://developers.google.com/search/docs/appearance/title-link) and [snippet guide](https://developers.google.com/search/docs/appearance/snippet) explain how search previews are selected.
 
-Use the database ID configured in `firebase-applet-config.json`. Merge the four definitions in [firestore.indexes.json](../firestore.indexes.json) with existing indexes for that database, keeping all unrelated indexes and field overrides. Check status in the Firebase console using the [index guide](https://firebase.google.com/docs/firestore/query-data/indexing). The leaderboard filters public profiles and [orders before limiting](https://firebase.google.com/docs/firestore/query-data/order-limit-data) to 25. While an index is unavailable, a labeled sample can be shown. Cached results are marked. The profile uses [Google’s sign-in branding](https://developers.google.com/identity/branding-guidelines). Verify the authorized domain, Google provider, username claims, sign-out and all four ranking tabs on staging. The sign-in controls and Google logo are excluded from portal builds. Powder Rush records are local.
+Use the database ID configured in `firebase-applet-config.json`. Merge the four definitions in [firestore.indexes.json](../firestore.indexes.json) with existing indexes for that database, keeping all unrelated indexes and field overrides. Check status in the Firebase console using the [index guide](https://firebase.google.com/docs/firestore/query-data/indexing). The leaderboard filters public profiles and [orders before limiting](https://firebase.google.com/docs/firestore/query-data/order-limit-data) to 25. While an index is unavailable, a labeled sample can be shown. Cached results are marked. Portal builds exclude sign-in and global rankings. Powder Rush records are local.
+
+### Username profiles
+
+For local review, start the Firebase CLI with `firebase emulators:start --config firebase.emulators.json --only auth,firestore --project demo-timberpeak` and run `npm run dev:profiles` in another terminal. Use http://localhost:3000/ and keep both processes running. This mode uses a temporary, local default database, separate from production. The tested environment used Firebase CLI 16.0.1 and Java 25. With Chrome and playwright-core available, run `node scripts/profile-smoke.cjs` against this mode. The script blocks external traffic.
+
+For staging and release, enable [Firebase anonymous sign-in](https://firebase.google.com/docs/auth/web/anonymous-auth). Review and apply [the Firestore rules](../firestore.rules) to the named database above. Keep the emulator configuration local. Check simultaneous claims, retries, reloads, guest mode, returning verified sessions and all ranking tabs in staging.
+
+The username is public. The [browser session](https://firebase.google.com/docs/auth/web/auth-state-persistence) establishes ownership. Guest mode pauses uploads and keeps that credential. Clearing site data, losing a device or ending a private session can leave a name inaccessible. Existing verified sessions retain their UID. Plan verified recovery for previous players who lost their sessions before a public rollout. Never transfer a claim on the strength of a name alone. Leave automatic deletion of anonymous users off until a process exists for retiring related claims and scores.
 
 ## Build and verify
 

@@ -41,7 +41,7 @@ V toggles sound. F toggles wipers. U frees a stuck truck, T returns to depot and
 
 HTML5, WebGL2, Web Audio, React, TypeScript, Vite and Three.js. Single player, English interface. Play starts endless driving. Timed Shift starts the selected timed contract or Village Square Rush after an endless contract. Player progress persists where storage is available. A current drive is not a resumable checkpoint.
 
-Use optional Google sign-in, cloud statistics, global rankings and installable offline play only in the standalone listing. For portals refer to [the platform matrix](PLATFORM_REQUIREMENTS.md). Keep Basic, generic and Y8 candidate listings free of ad incentives. Do not promise guaranteed cloud sync or platform approval.
+Use optional username sign-in on the same browser, cloud statistics, global rankings and installable offline play only in the standalone listing. For portals refer to [the platform matrix](PLATFORM_REQUIREMENTS.md). Keep Basic, generic and Y8 candidate listings free of ad incentives. Do not promise guaranteed cloud sync or platform approval.
 
 ## Capture brief
 

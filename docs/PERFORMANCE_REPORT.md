@@ -7,15 +7,15 @@ The original production build came from a Git archive of `1b9ae3f`, using the sa
 | Output | Raw JS | Gzip JS |
 | --- | ---: | ---: |
 | Original single bundle | 1,772,271 | 490,334 |
-| Standalone loader and game | 1,192,327 | 328,900 |
-| Standalone account chunk | 595,728 | 177,685 |
-| Generic portal | 1,187,756 | 327,228 |
-| Poki | 1,188,273 | 327,451 |
-| CrazyGames Basic | 1,188,440 | 327,504 |
-| CrazyGames Full | 1,190,090 | 328,287 |
-| GamePix | 1,188,361 | 327,464 |
+| Standalone loader and game | 1,192,469 | 328,932 |
+| Standalone account chunk | 582,874 | 173,276 |
+| Generic portal | 1,187,863 | 327,242 |
+| Poki | 1,188,380 | 327,464 |
+| CrazyGames Basic | 1,188,547 | 327,518 |
+| CrazyGames Full | 1,190,197 | 328,298 |
+| GamePix | 1,188,468 | 327,478 |
 
-After the Powder Rush update, generic portal compressed JS is about 33% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 506,585 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
+After the profile update, generic portal compressed JS is about 33% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 502,208 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
 
 The title caps rendering at approximately 30 Hz, 20 Hz on Low and 4 Hz with reduced motion. Active driving uses the adaptive renderer. Powder Rush creates three instanced meshes for 136 crystals on first use and reuses them on retry. The minimap uses a single SVG path for the crystal field. Traffic updates and standard drift reward calculations are skipped in the run. Static SVG terrain is memoized and the map collects cleared road spans only when opened. The social preview is excluded from service worker precaching.
 
