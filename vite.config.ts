@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
           background_color: '#1b2632',
           display: 'standalone',
           display_override: ['fullscreen', 'standalone'],
-          orientation: 'any',
+          orientation: 'landscape',
           start_url: './',
           scope: './',
           categories: ['games', 'simulation'],
