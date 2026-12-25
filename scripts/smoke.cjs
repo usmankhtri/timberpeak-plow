@@ -61,6 +61,9 @@ async function run(browser, target) {
     else await page.locator('[data-start]').click();
     await state('playing');
     if (mobile) {
+      const layout = await page.locator('canvas').boundingBox();
+      assert.ok(layout.height > layout.width);
+      assert.ok(await page.locator('canvas').evaluate(c => c.clientWidth > c.clientHeight), 'landscape scene');
       const forward = page.getByLabel('Drive Forward');
       await forward.waitFor();
       const box = await forward.boundingBox();
@@ -70,6 +73,11 @@ async function run(browser, target) {
       await wait(1600);
       assert.match(await page.locator('body').innerText(), /[1-9]\d*\s*km\/h/i);
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.getByLabel('Valley map', {exact:true}).tap();
+      const map = page.getByLabel('Interactive Timberpeak Valley Map');
+      await map.tap();
+      await page.getByText('Custom Pin Set').waitFor();
+      await page.getByLabel('Close Map').tap();
       await page.setViewportSize({ width: 844, height: 390 });
       await wait(500);
       await page.getByLabel('Pause Game').tap();
@@ -126,7 +134,7 @@ async function run(browser, target) {
       await page.getByText('3D Graphics Unavailable').waitFor();
       await page.getByText('Resume', { exact: true }).click();
       await state('playing');
-      await page.waitForFunction(() => /17[0-9]s/.test(document.body.innerText));
+      await page.waitForFunction(() => /^17[0-9]s$/.test(document.querySelector('.objective time')?.textContent ?? ''));
       await page.evaluate(() => {
         window.controller = { connected: true, axes: [0, 0], buttons: [] };
         navigator.getGamepads = () => [window.controller];

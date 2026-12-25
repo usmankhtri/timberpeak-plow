@@ -7,25 +7,27 @@ The original production build came from a Git archive of `1b9ae3f`, using the sa
 | Output | Raw JS | Gzip JS |
 | --- | ---: | ---: |
 | Original single bundle | 1,772,271 | 490,334 |
-| Standalone game entry | 1,176,379 | 314,181 |
-| Standalone account chunk | 602,880 | 179,346 |
-| Generic portal | 1,170,265 | 311,905 |
-| Poki | 1,170,744 | 312,138 |
-| CrazyGames Basic | 1,170,910 | 312,182 |
-| CrazyGames Full | 1,171,020 | 312,238 |
-| GamePix | 1,170,832 | 312,152 |
+| Standalone loader and game | 1,165,094 | 316,714 |
+| Standalone account chunk | 602,662 | 179,252 |
+| Generic portal | 1,160,269 | 314,947 |
+| Poki | 1,160,786 | 315,168 |
+| CrazyGames Basic | 1,160,953 | 315,222 |
+| CrazyGames Full | 1,161,063 | 315,277 |
+| GamePix | 1,160,874 | 315,182 |
 
-Generic portal compressed JS is about 36% smaller than the original. Standalone starts the account import after React mounts. Both chunks are still fetched and precached. Combined standalone JS grew by 3,193 gzip bytes. Portal archives include just HTML, CSS and one JS bundle. Vite's 500 kB chunk advisory remains visible. The main scene and Three.js are needed at boot. Avoid splitting them solely to silence a warning.
+After the landscape and Lantern Run update, generic portal compressed JS is about 36% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 495,966 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
 
-## Chrome observations
+The idle title limits redraws to roughly 30 Hz or 4 Hz with reduced motion. Active driving keeps the existing adaptive renderer. Lantern meshes are created on the first run and reused. The illuminated road edges share an instanced mesh. Static SVG terrain is memoized and the map collects cleared road spans only when opened.
+
+## Chrome observations before the landscape update
 
 Local headless Chrome, ANGLE D3D11 on a GeForce GTX 1060, 960×540, DPR 1, Low, radio disabled, no network SDK or service worker. An isolated test wrapped requestAnimationFrame and the four WebGL2 array/element draw methods including instanced variants. Enter started free roam. The truck stayed at spawn. After warm-up, sample about four seconds, press P, wait 900 ms, repeat. Readiness was sampled after the Play button appeared. Values are single observations from comparable runs and subject to scheduling and cache variation.
 
 | Build | Play button | Playing callbacks / time | Approx. callbacks/s | Playing draws | Settled pause draws |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Original | 3.534 s | 241 / 4.003 s | 60.2 | 65,070 | 64,800 |
-| Final standalone | 2.733 s | 240 / 4.004 s | 59.9 | 64,800 | 0 |
-| Final generic | 2.702 s | 241 / 4.008 s | 60.1 | 65,070 | 0 |
+| Audit standalone | 2.733 s | 240 / 4.004 s | 59.9 | 64,800 | 0 |
+| Audit generic | 2.702 s | 241 / 4.008 s | 60.1 | 65,070 | 0 |
 
 An earlier standalone sample observed 212 callbacks in 4.009 s (~52.9/s). Callback rate is a proxy for scheduled frames, not a measurement of presented frames or a sustained 60 FPS guarantee. The reliable improvement was eliminating repeated draws behind a stable pause. Active play still submitted about 270 draws per sampled frame. These measurements do not cover moving traffic at all viewpoints, high settings, real ads or mobile hardware.
 

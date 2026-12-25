@@ -2,11 +2,13 @@
 
 **Title** — Timberpeak Plow
 
-**Short description** — Clear snowy alpine roads, haul each load to the depot and upgrade your plow before the next storm rolls in.
+**Short description** — Clear snowy mountain roads, upgrade your truck and race to light all seven lanterns at dusk.
 
 **Long description**
 
-Start with a pickup in Timberpeak Valley. Lower the blade, choose which way to push the snow and cut a path through the village. Watch the hopper fill as tire tracks and snowbanks take shape behind you. When the truck is full, take it to the green Sell Pad or store snow in the silo for a better price.
+Start with a guided drive through Timberpeak Valley. Your pickup starts with the blade down. Hold the gas and cut a path through the village. Watch the hopper fill as tire tracks and snowbanks take shape behind you. When the truck is full, take it to the green Sell Pad or store snow in the silo for a better price.
+
+Try Lantern Run at dusk. Follow the gold rings to light up a seven-stop circuit, then race your best time.
 
 Choose a timed contract or explore at your own pace. A sudden storm can bury roads you just cleared. Switch to a closer camera, adjust your blade height and decide whether to chase a town order or go after a golden drift. Put your earnings toward a stronger truck, more storage or a depot tower.
 
@@ -32,7 +34,7 @@ Choose a timed contract or explore at your own pace. A sudden storm can bury roa
 | Map and pause | M and P or Escape | Back and Start |
 | Change station | N | D-pad left/right |
 
-V toggles sound. F toggles wipers. U frees a stuck truck, T returns to depot and R restarts the shift. B, G, K and O open upgrades, trucks, rebirth and settings. On touch devices use the steering arrows, forward, reverse and drift buttons. Tap the HUD for stations, blade height, camera and pause. Do not advertise full controller parity until tested on hardware.
+V toggles sound. F toggles wipers. U frees a stuck truck, T returns to depot and R restarts the shift. B, G, K and O open upgrades, trucks, rebirth and settings. Press Enter to sell after collecting snow. On phones, turn the device sideways. Hold Gas with the right thumb and steer with the left. Hold Brake to reverse. Tap Sell for a payout. Pause to access Garage, Truck, Radio, Controls and Settings. Do not advertise full controller parity until tested on hardware.
 
 ## Technical and listing notes
 
@@ -46,7 +48,7 @@ No promotional artwork or footage is supplied here. Capture actual gameplay with
 
 1. Show a three-quarter view of the pickup carving a fresh lane with both shoulders visible.
 2. Capture the truck approaching the green pad with a nearly full hopper.
-3. Frame the amber storm zone in deteriorating weather with the event HUD readable.
+3. Capture a glowing lantern at dusk with the gold ring and route timer visible.
 4. Show an earned larger rig and the upgrade screen in separate frames.
 5. Capture a real phone view with steering and drive controls visible. Prepare Poki still and animated thumbnails separately.
 

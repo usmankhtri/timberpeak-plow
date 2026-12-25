@@ -49,7 +49,7 @@ foreach ($name in 'portal','poki','crazygames','crazygames-full','gamepix') {
 }
 ```
 
-Each verified archive has index.html at the root and two relative assets. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
+Each verified archive has index.html at the root and three relative assets. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
 
 ## Portal validation
 
