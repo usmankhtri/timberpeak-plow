@@ -20,7 +20,7 @@ import { ValleyMapModal } from './components/ValleyMapModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
 const INITIAL_SNAPSHOT: HudSnapshot = {
-  phase: 'title', guideDone: false, lesson: null, run: null, lanternBest: 0,
+  phase: 'title', guideDone: false, lastPayout: 0, driveSeconds: 0, hopperQuote: 0, siloQuote: 0, lesson: null, run: null, lanternBest: 0,
   cash: 0,
   lifetimeCash: 0,
   totalSnowCleared: 0,
@@ -208,7 +208,8 @@ function GameShell() {
     const dialog = document.querySelector<HTMLElement>('.game-shell [role=dialog]');
     if (!dialog) return;
     dialog.tabIndex = -1;
-    dialog.focus({preventScroll:true});
+    const primary = dialog.querySelector<HTMLElement>('[data-lesson-action]:enabled');
+    (primary ?? dialog).focus({preventScroll:true});
     function trap(event: KeyboardEvent) {
       if (!dialog || event.key !== 'Tab') return;
       const items = Array.from(dialog.querySelectorAll<HTMLElement>('button:enabled,a[href],input:enabled,textarea:enabled,select:enabled'))
@@ -224,7 +225,7 @@ function GameShell() {
     }
     document.addEventListener('keydown',trap);
     return () => document.removeEventListener('keydown',trap);
-  }, [snap.phase, snap.webglError]);
+  }, [snap.phase, snap.lesson, snap.webglError]);
 
   const isLoading = !snap.webglError && snap.loadingProgress < 100;
   const showHud = !snap.webglError && !isLoading && snap.phase === 'playing';
@@ -306,60 +307,19 @@ function GameShell() {
       )}
 
       {!snap.webglError && snap.phase === 'sell' && (
-        <SellModal
-          cash={snap.cash}
-          snowLoad={snap.snowLoad}
-          hopperCapacity={snap.hopperCapacity}
-          pendingSaleBonus={snap.pendingSaleBonus}
-          siloStored={snap.siloStored}
-          siloCapacity={snap.siloCapacity}
-          marketPrice={snap.marketPrice}
-          marketLabel={snap.marketLabel}
-          marketTrend={snap.marketTrend}
-          weatherCashMult={snap.weatherCashMult}
-          rebirthMult={snap.rebirthMult}
-          onSellHopper={() => engineRef.current?.sellTruckHopper()}
-          onStoreSilo={() => engineRef.current?.storeTruckHopperInSilo()}
-          onSellSilo={() => engineRef.current?.sellSiloStock()}
-          onClose={() => engineRef.current?.closeOverlayModal()}
-        />
+        <SellModal snap={snap} game={engineRef.current!}/>
       )}
 
       {!snap.webglError && snap.phase === 'upgrades' && (
-        <UpgradesModal
-          cash={snap.cash}
-          upgrades={snap.upgrades}
-          quests={snap.quests}
-          onBuy={(id) => engineRef.current?.purchaseUpgrade(id)}
-          onBuyMax={(id) => engineRef.current?.purchaseUpgradeMax(id)}
-          onClaimQuest={(id) => engineRef.current?.claimQuest(id)}
-          onClose={() => engineRef.current?.closeOverlayModal()}
-        />
+        <UpgradesModal snap={snap} game={engineRef.current!}/>
       )}
 
       {!snap.webglError && snap.phase === 'shop' && (
-        <FleetShopModal
-          cash={snap.cash}
-          rebirths={snap.rebirths}
-          unlockedRigs={snap.unlockedRigs}
-          activeRig={snap.activeRig}
-          onSelectRig={(id) => engineRef.current?.selectOrBuyRig(id)}
-          onClose={() => engineRef.current?.closeOverlayModal()}
-        />
+        <FleetShopModal snap={snap} game={engineRef.current!}/>
       )}
 
       {!snap.webglError && snap.phase === 'rebirth' && (
-        <RebirthModal
-          cash={snap.cash}
-          rebirths={snap.rebirths}
-          rebirthMult={snap.rebirthMult}
-          rebirthCost={snap.rebirthCost}
-          canRebirth={snap.canRebirth}
-          upgrades={snap.upgrades}
-          onRebirth={() => engineRef.current?.triggerRebirth()}
-          onBuyPerk={(id) => engineRef.current?.purchaseUpgrade(id)}
-          onClose={() => engineRef.current?.closeOverlayModal()}
-        />
+        <RebirthModal snap={snap} game={engineRef.current!}/>
       )}
 
       {!snap.webglError && snap.phase === 'summary' && snap.summary && (

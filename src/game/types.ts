@@ -243,6 +243,10 @@ export interface ShiftSummary {
 
 export interface HudSnapshot {
   guideDone: boolean;
+  driveSeconds: number;
+  lastPayout: number;
+  hopperQuote: number;
+  siloQuote: number;
   lesson: import('./firstDrive').Lesson;
   run: import('./firstDrive').Run | null;
   lanternBest: number;

@@ -326,3 +326,26 @@ button.glass:active,.primary:active {transform:translateY(2px);box-shadow:none}
   .station .upgrade-list>div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}
   .upgrade-list button {min-width:90px;padding:0 8px}
 }
+
+.field-guide {
+  display:grid; gap:clamp(10px,3cqh,24px); width:min(48cqw,470px);
+  max-height:calc(100cqh - var(--top) - var(--bottom) - 18px);
+  padding:clamp(12px,3cqh,26px); background:#0a2033f5; border:1px solid #9ce8fa4d;
+  box-shadow:0 12px 48px #06152566; border-radius:20px; overflow:auto;
+}
+.field-guide header,.field-guide li {display:flex;gap:clamp(10px,2cqh,21px);align-items:center}
+.field-guide h1 {font-size:clamp(19px,4.3cqh,34px);font-weight:900;font-style:italic}
+.field-guide header button {width:44px;padding:0}
+.field-guide li {color:#cfe7fa;font-size:clamp(13px,2.2cqh,17px);line-height:1.32}
+.field-guide li+li {margin-top:clamp(10px,2.8cqh,22px)}
+.field-guide li svg {width:clamp(26px,6cqh,44px);height:auto;padding:3px;flex-shrink:0;color:var(--ice)}
+.field-guide li:nth-child(2) svg {color:var(--gold)}
+.field-guide li b {display:block;color:white;font-size:1.12em}
+@container (max-height:410px) {
+  .field-guide {width:min(51cqw,430px);gap:9px;padding:10px 14px}
+  .field-guide li {font-size:12px;line-height:1.25}
+  .field-guide li+li {margin-top:8px}
+}
+@container (aspect-ratio < 1/1) {
+  .field-guide {margin:auto;width:min(91cqw,470px);max-height:72cqh}
+}

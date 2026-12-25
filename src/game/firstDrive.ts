@@ -1,6 +1,6 @@
 import { EAST_MAIN_X, NORTH_CROSS_Z, SOUTH_MAIN_Z, WEST_AVE_X } from './townLayout';
 
-export type Lesson = 'drive' | 'collect' | 'sell' | 'done' | null;
+export type Lesson = 'drive' | 'collect' | 'sell' | 'workshop' | 'steer' | 'done' | null;
 export type Trip = 'normal' | 'lesson' | 'lantern';
 
 export function coach(step: Lesson, displacement: number, load: number): Lesson {

@@ -1,4 +1,4 @@
-import { Play, Settings, Trophy, UserCircle2, Timer, BookOpen, Lamp, Maximize, Minimize, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Snowflake, Coins, Wrench, Play, Settings, Trophy, UserCircle2, Timer, BookOpen, Lamp, Maximize, Minimize, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { InputDeviceKind } from '../game/types';
 import { clock } from '../game/firstDrive';
@@ -47,8 +47,27 @@ export function FullscreenButton() {
 }
 
 export function TitleOverlay(p: TitleOverlayProps) {
+  const [learn, setLearn] = useState(false);
+  const gas = p.inputDevice === 'touch' ? 'Gas' : p.inputDevice === 'gamepad' ? 'RT' : 'W or ↑';
+  useEffect(() => {
+    if (!learn) return;
+    const back = (e: KeyboardEvent) => { if (e.key === 'Escape') setLearn(false); };
+    window.addEventListener('keydown', back);
+    return () => window.removeEventListener('keydown', back);
+  }, [learn]);
   return <section className={'start-screen' + (p.tvSafeMargin ? ' safe' : '')}>
-    <div className="title-actions">
+    {learn ? <div className="field-guide">
+      <header>
+        <button className="glass" aria-label="Back to main menu" onClick={() => setLearn(false)}><ArrowLeft/></button>
+        <h1>Your first drive</h1>
+      </header>
+      <ol>
+        <li><Snowflake/><div><b>Plow the road</b>Hold {gas} over fresh snow. Your blade collects it as you drive.</div></li>
+        <li><Coins/><div><b>Sell your load</b>Choose Sell, then Sell load at the weigh station to get paid.</div></li>
+        <li><Wrench/><div><b>Upgrade the truck</b>Save for a wider blade so each pass clears more snow.</div></li>
+      </ol>
+      <button autoFocus className="primary" onClick={p.onGuide}><Play size={18} fill="currentColor"/>Start guided drive</button>
+    </div> : <div className="title-actions">
       <h1><Crest/></h1>
       <button data-start="true" className="primary launch" onClick={p.onStart}>
         <Play fill="currentColor"/><span>Play</span>
@@ -58,8 +77,8 @@ export function TitleOverlay(p: TitleOverlayProps) {
         <button className="glass" onClick={p.onTimed}><Timer/><span><span>Timed Shift</span><small>Clear the roads</small></span></button>
         <button className="glass" onClick={p.onRun}><Lamp/><span><span>Lantern Run</span><small>{p.best ? 'Best ' + clock(p.best) : 'Light the valley'}</small></span></button>
       </div>
-      <button className="learn" onClick={p.onGuide}><BookOpen size={18}/>{p.guideDone ? 'Replay tutorial' : 'How to play'}{p.inputDevice === 'gamepad' && '  /  A to drive'}</button>
-    </div>
+      <button className="learn" onClick={() => setLearn(true)}><BookOpen size={18}/>{p.guideDone ? 'Replay tutorial' : 'How to play'}{p.inputDevice === 'gamepad' && '  /  A to drive'}</button>
+    </div>}
     <nav className="title-nav" aria-label="Game options">
       {p.accountsEnabled && <button className="glass" onClick={p.onOpenAccount}><UserCircle2/>{p.username || 'Sign In'}</button>}
       {p.accountsEnabled && <button className="glass" title="Leaderboard" onClick={p.onOpenLeaderboard}><Trophy/></button>}

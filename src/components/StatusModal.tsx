@@ -97,7 +97,7 @@ export function SummaryModal({ summary, onNext, onRetry, onOpenShop, onTitle }: 
       aria-label={summary.victory ? 'Shift Complete' : 'Shift Ended'}
     >
       <div
-        className="w-full max-w-md rounded-2xl border-2 border-[#f5b027]/50 p-6 text-center text-[#f7f2e8] shadow-2xl"
+        className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border-2 border-[#f5b027]/50 p-6 text-center text-[#f7f2e8] shadow-2xl"
         style={{ backgroundColor: '#1f2a36' }}
       >
         <div className="text-xs font-bold uppercase tracking-widest text-[#fcd34d]">

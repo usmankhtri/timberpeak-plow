@@ -22,3 +22,4 @@ void Promise.all([initializePlatform(), import('./App.tsx')]).then(([, { default
   requestAnimationFrame(() => root.render(<App />))
 ).catch(() => root.render(<main className="boot">Could not load the valley.<button className="primary" onClick={() => location.reload()}>Retry</button></main>));
 import './alpine.css';
+import './depot.css';

@@ -1,36 +1,20 @@
 import { useState } from 'react';
-import { ArrowRight, Check, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import {
   UPGRADE_DEFS,
   canPurchaseUpgrade,
   getRebirthMultiplier,
   getUpgradeCost,
 } from '../game/rules';
-import { UpgradeId, UpgradeLevels } from '../game/types';
+import { UpgradeId } from '../game/types';
 
-interface RebirthModalProps {
-  cash: number;
-  rebirths: number;
-  rebirthMult: number;
-  rebirthCost: number;
-  canRebirth: boolean;
-  upgrades: UpgradeLevels;
-  onRebirth: () => void;
-  onBuyPerk: (id: UpgradeId) => void;
-  onClose: () => void;
-}
+import type { DriveProps } from './HudOverlay';
+import { Depot } from './Depot';
 
-export function RebirthModal({
-  cash,
-  rebirths,
-  rebirthMult,
-  rebirthCost,
-  canRebirth,
-  upgrades,
-  onRebirth,
-  onBuyPerk,
-  onClose,
-}: RebirthModalProps) {
+export function RebirthModal({snap,game}:DriveProps) {
+  const {cash,rebirths,rebirthMult,rebirthCost,canRebirth,upgrades}=snap;
+  const onRebirth=()=>game.triggerRebirth();
+  const onBuyPerk=(id:UpgradeId)=>game.purchaseUpgrade(id);
   const [confirming, setConfirming] = useState(false);
   const nextMult = getRebirthMultiplier(rebirths + 1);
   const pct = Math.min(100, Math.round((cash / Math.max(1, rebirthCost)) * 100));
@@ -41,45 +25,8 @@ export function RebirthModal({
     onRebirth();
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5"
-      style={{ backgroundColor: 'rgba(18, 9, 30, 0.84)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Rebirth Shrine"
-    >
-      <div
-        className="station w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl border border-[#c084fc]/45 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
-        style={{ backgroundColor: '#1f1530' }}
-      >
-        {/* Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#9333ea] text-[#fef08a] flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-[#f3e8ff] leading-tight">
-                Rebirth Shrine
-              </h2>
-              <p className="text-xs font-bold text-[#d8b4fe] tabular-nums">
-                Current: Rebirth {rebirths} · ×{rebirthMult} Cash &amp; XP
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Close Rebirth Shrine"
-            onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-white/8 hover:bg-white/15 flex items-center justify-center cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Scrollable Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto mt-3 pr-1 space-y-4">
+  return <Depot snap={snap} game={game} title="Rebirth Shrine" subtitle={'Rebirth '+rebirths+' · ×'+rebirthMult+' cash & XP'}>
+    <div className="inventory space-y-4">
           {/* Big Milestone Panel */}
           <div className="rounded-xl bg-[#2c1d45] border border-[#a855f7]/40 p-4 text-center">
             <div className="flex items-center justify-center gap-3 tabular-nums">
@@ -203,19 +150,7 @@ export function RebirthModal({
               })}
             </div>
           </div>
-        </div>
 
-        {/* Footer */}
-        <div className="station-footer shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-[#f3e8ff] text-sm font-bold cursor-pointer"
-          >
-            Done
-          </button>
-        </div>
-      </div>
     </div>
-  );
+  </Depot>;
 }
