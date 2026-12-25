@@ -22,7 +22,7 @@ export const circuit = [
 export const radius = 5.5;
 
 export function newRun() {
-  return { lit: 0, seconds: 0, record: false, practice: false };
+  return { lit: 0, seconds: 0, record: false, practice: false, splits: [] as number[], previousBest: 0 };
 }
 export type Run = ReturnType<typeof newRun>;
 
@@ -31,6 +31,8 @@ export function advance(run: Run, x: number, z: number, best: number) {
   if (!target) return false;
   if (Math.hypot(target.x - x, target.z - z) > radius) return false;
   run.lit++;
+  run.previousBest = best;
+  run.splits.push(run.seconds);
   if (run.lit === circuit.length) run.record = !run.practice && (!best || run.seconds < best);
   return true;
 }

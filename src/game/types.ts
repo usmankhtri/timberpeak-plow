@@ -230,6 +230,7 @@ export interface ShiftSummary {
   clearedPct: number;
   shiftCash: number;
   bonusCash: number;
+  finalSale?: number;
   snowSold: number;
   bestCombo: number;
   elapsedTime: number;
@@ -354,6 +355,7 @@ export interface HudSnapshot {
   ordersCompleted: number;
   waypoint: { x: number; z: number } | null;
   // Chill Dynamic Storm Surge events
+  stormSeconds: number;
   stormEventActive: boolean;
   stormEventName: string;
   stormEventPct: number;

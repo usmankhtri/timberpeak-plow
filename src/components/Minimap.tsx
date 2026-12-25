@@ -9,6 +9,7 @@ import {
 import { MAP_SIZE, ValleyTerrainLayers, toMap } from './mapSvgLayers';
 
 interface MinimapProps {
+  area?: import('../game/contracts').WorkArea;
   lantern?: boolean;
   playerX: number;
   playerZ: number;
@@ -26,7 +27,7 @@ interface MinimapProps {
 }
 
 export function Minimap({
-  lantern,
+  area, lantern,
   playerX,
   playerZ,
   playerHeading,
@@ -74,7 +75,8 @@ export function Minimap({
             <circle key={i} cx={toMap(g.x)} cy={toMap(g.z)} r="8.5" fill="#fde047" />
           ))}
 
-          {/* Active Order Route + Beacon */}
+          {area ? <circle cx={toMap(area.x)} cy={toMap(area.z)} r={toMap(area.radius)-toMap(0)}
+            stroke="#ffb923" strokeWidth="8" fill="#ffb92344"/> : <>
           <line
             x1={px}
             y1={pz}
@@ -102,6 +104,7 @@ export function Minimap({
           )}
 
           {/* Custom Waypoint */}
+          </>}
           {waypoint && (
             <g>
               <line
@@ -129,7 +132,7 @@ export function Minimap({
       </div>
       <div className="mt-1 flex items-center justify-center gap-2 text-[9.5px] font-bold text-[#c2d4e6]">
         <span className="text-[#34d399]">● Sell</span>
-        <span style={{color:lantern ? '#ffbe32' : '#22d3ee'}}>● {lantern ? 'Lantern' : 'Order'}</span>
+        <span style={{color:lantern ? '#ffbe32' : '#22d3ee'}}>● {area ? 'Job' : lantern ? 'Lantern' : 'Order'}</span>
         <span className="text-[#93c5fd] group-hover:text-white transition-colors">{mapLabel}</span>
       </div>
     </button>

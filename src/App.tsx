@@ -1,3 +1,4 @@
+import { LanternResults } from './components/LanternResults';
 import { MenuBanner } from './components/MenuBanner';
 import { useEffect, useRef, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -122,6 +123,7 @@ const INITIAL_SNAPSHOT: HudSnapshot = {
   activeOrderDistM: 25,
   ordersCompleted: 0,
   waypoint: null,
+  stormSeconds: 0,
   stormEventActive: false,
   stormEventName: '',
   stormEventPct: 0,
@@ -323,9 +325,12 @@ function GameShell() {
         <RebirthModal snap={snap} game={engineRef.current!}/>
       )}
 
+      {!snap.webglError && snap.phase === 'summary' && snap.run &&
+        <LanternResults run={snap.run} game={engineRef.current!}/>}
       {!snap.webglError && snap.phase === 'summary' && snap.summary && (
         <SummaryModal
-          summary={snap.summary}
+          target={snap.contractTargetPct}
+          summary={{...snap.summary,totalCash:snap.cash}}
           onNext={() => engineRef.current?.nextStorm()}
           onTitle={() => engineRef.current?.returnToTitle()}
           onRetry={() => engineRef.current?.startShift(false)}
@@ -387,7 +392,9 @@ function GameShell() {
           playerHeading={snap.playerHeading}
           districtName={snap.districtName}
           goldenCoords={snap.goldenCoords}
-          activeOrderName={snap.activeOrderName}
+          jobId={!snap.freeRoam ? snap.activeContractId : undefined}
+          fromPause={snap.previousPhaseBeforeModal==='paused'}
+          activeOrderName={snap.freeRoam ? snap.activeOrderName : ''}
           activeOrderX={snap.activeOrderX}
           activeOrderZ={snap.activeOrderZ}
           activeOrderTip={snap.activeOrderTip}
@@ -406,7 +413,7 @@ function GameShell() {
 
       {!snap.webglError && !snap.lesson && (
         (__PLATFORM__ === 'crazygames-full' && snap.phase === 'paused' && snap.driveSeconds >= 45) ||
-        (__PLATFORM__ === 'standalone' && !!import.meta.env.VITE_GAM_UNIT && snap.phase === 'summary')
+        (__PLATFORM__ === 'standalone' && !!import.meta.env.VITE_GAM_UNIT && !snap.run && snap.phase === 'summary')
       ) && <MenuBanner/>}
       {__PLATFORM__ === 'standalone' && <OfflineIndicator />}
     </main>

@@ -1,9 +1,57 @@
 import { useState } from 'react';
-import { Wrench, Truck, Coins, ClipboardList, Sparkles, Settings, Map, Home, RefreshCw, Play } from 'lucide-react';
+import { Award, Check, Snowflake, Wrench, Truck, Coins, ClipboardList, Sparkles, Settings, Map, Home, RefreshCw, Play } from 'lucide-react';
 import { ShiftSummary } from '../game/types';
 import type { DriveProps } from './HudOverlay';
 import { FullscreenButton } from './TitleOverlay';
 import { AnalogCluster } from './AnalogCluster';
+
+const milestones = [
+  ['first_plow','Trailblazer','Plow 100 m³'],
+  ['veteran','Alpine Pro','Reach level 5'],
+  ['shift_ace','Shift Ace','Earn $600 in a shift'],
+  ['tycoon','Depot Tycoon','Earn $2,500 in total'],
+  ['snow_boss','Snow Baron','Plow 2,500 m³'],
+  ['reborn','Glacier Legend','Complete a rebirth'],
+];
+
+function DriverLog({snap:s, game}: DriveProps) {
+  const [receipt, setReceipt] = useState('');
+  const [view,setView] = useState('Daily quests');
+  return <div className="driver-log">
+    <div className="log-tabs">
+      {['Daily quests','Badges'].map(name => <button className="glass" key={name}
+        aria-pressed={view===name} onClick={()=>setView(name)}>{name}
+        <small>{name==='Badges' ? s.badges.length+'/'+milestones.length : s.quests.filter(q=>q.claimed).length+'/'+s.quests.length}</small>
+      </button>)}
+    </div>
+    {view === 'Daily quests' ? <>
+      <p role="status">{receipt || 'Daily reset at midnight UTC. Claim rewards before the reset.'}</p>
+      {s.quests.map(q=>{
+        const ready = q.progress>=q.target;
+        const xp = Math.round(q.rewardXp*s.rebirthMult);
+        return <article key={q.id} className={ready?'complete':''}>
+          <div><strong>{q.label}</strong>
+            <div><progress aria-label={q.label} value={q.progress} max={q.target}/>
+              <small>{Math.floor(q.progress)} / {q.target}</small></div>
+            <small>+${q.rewardCash} · +{xp} XP</small>
+          </div>
+          {q.claimed ? <span><Check size={16}/> Claimed</span>
+            : ready ? <button className="primary" onClick={()=>{
+              setReceipt(game.claimQuest(q.id) ? 'Collected $'+q.rewardCash+' and '+xp+' XP' : 'New daily quests are ready.');
+            }}>Claim</button> : <Snowflake/>}
+        </article>;
+      })}
+    </> : <>
+      <p>{s.rankTitle} · Level {s.level} · {s.totalSnowCleared.toLocaleString()} m³ plowed</p>
+      <div className="milestones">{milestones.map(([id,title,goal])=>{
+        const earned = s.badges.some(b=>b.id===id);
+        return <article key={id} className={earned?'complete':''}>
+          <Award/><div><strong>{title}</strong><small>{earned?'Earned · ':''}{goal}</small></div>
+        </article>;
+      })}</div>
+    </>}
+  </div>
+}
 
 export function PauseModal({ snap: s, game }: DriveProps) {
   const [tab, setTab] = useState('Garage');
@@ -20,14 +68,15 @@ export function PauseModal({ snap: s, game }: DriveProps) {
       </header>
       <div className="panel-content">
         <nav aria-label="Pause menu">
-          {['Garage','Truck','Radio','Controls'].map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
+          {['Garage','Driver log','Truck','Radio','Controls'].map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}{name==='Driver log' && rewards && <i className="log-dot" aria-label="Rewards ready"/>}</button>)}
           <button onClick={() => game.openSettings()}><Settings size={16}/>Settings</button>
         </nav>
         <section key={tab}>
+          {tab === 'Driver log' && <DriverLog snap={s} game={game}/>}
           {tab === 'Garage' && <>
             {s.offlineEarned > 0 && <button className="primary mb-3" onClick={() => game.claimOfflineEarnings()}>Claim ${s.offlineEarned} earned away</button>}
             <div className="hub-grid">
-              <button className="glass" onClick={() => game.openUpgrades()}><Wrench/>{rewards ? 'Claim quest' : 'Upgrades'}</button>
+              <button className="glass" onClick={() => game.openUpgrades()}><Wrench/>Upgrades</button>
               <button className="glass" onClick={() => game.openShop()}><Truck/>Trucks</button>
               <button className="glass" onClick={() => game.openSell()}><Coins/>Sell & store</button>
               <button className="glass" onClick={() => game.openContracts()}><ClipboardList/>Contracts</button>
@@ -69,7 +118,7 @@ export function PauseModal({ snap: s, game }: DriveProps) {
             <h3>First drive</h3>
             <p>{touch ? 'Hold Gas and steer with your left thumb. Hold Brake to reverse.' : pad ? 'Use RT to drive, LT to reverse and the left stick to steer.' : 'Drive with WASD or arrow keys. Hold Space to drift or Shift to boost.'}</p>
             <p>Drive through fresh snow with the blade down. Sell a load from the dashboard or slow on the green pad. Spend cash in Garage → Upgrades.</p>
-            <p>The blue marker points to a delivery. Plow around it for a tip. In Lantern Run, follow gold rings in order to beat your time.</p>
+            <p>Reach a blue marker to add a tip to your next sale. For timed jobs, clear the dots in the gold zone. In Lantern Run, follow the rings in order.</p>
             {!touch && !pad && <p>M map · C camera · Q blade angle · X height · E interact · P pause · U unstick</p>}
             <button className="primary" onClick={() => game.startShift(true,false,'lesson')}>Restart with tutorial</button>
           </>}
@@ -80,6 +129,7 @@ export function PauseModal({ snap: s, game }: DriveProps) {
 }
 
 interface SummaryModalProps {
+  target: number;
   summary: ShiftSummary;
   onNext: () => void;
   onRetry: () => void;
@@ -87,7 +137,7 @@ interface SummaryModalProps {
   onOpenShop: () => void;
 }
 
-export function SummaryModal({ summary, onNext, onRetry, onOpenShop, onTitle }: SummaryModalProps) {
+export function SummaryModal({ target, summary, onNext, onRetry, onOpenShop, onTitle }: SummaryModalProps) {
   return (
     <div
       className="fixed inset-0 z-30 flex items-center justify-center p-4"
@@ -97,16 +147,17 @@ export function SummaryModal({ summary, onNext, onRetry, onOpenShop, onTitle }: 
       aria-label={summary.victory ? 'Shift Complete' : 'Shift Ended'}
     >
       <div
-        className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border-2 border-[#f5b027]/50 p-6 text-center text-[#f7f2e8] shadow-2xl"
+        className="job-result w-full max-w-md max-h-full overflow-y-auto rounded-2xl border-2 border-[#f5b027]/50 p-6 text-center text-[#f7f2e8] shadow-2xl"
         style={{ backgroundColor: '#1f2a36' }}
       >
         <div className="text-xs font-bold uppercase tracking-widest text-[#fcd34d]">
           Storm {summary.stormLevel} {summary.rebirths > 0 ? `· Rebirth ${summary.rebirths}` : ''}
         </div>
         <h2 className="mt-1 text-3xl font-extrabold text-[#fdf8f0]">
-          {summary.victory ? 'Roads Cleared!' : 'Shift Complete'}
+          {summary.victory ? 'Job complete!' : 'Time’s up'}
         </h2>
 
+        <p className="result-tip">{summary.victory ? 'Target reached' : 'Target '+target+'% · Clear the gold dots inside the ring'}</p>
         <div className="mt-5 grid grid-cols-3 gap-2.5 tabular-nums">
           <div className="rounded-xl bg-[#283545] py-3 px-2">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#9ec5e6]">
@@ -132,7 +183,7 @@ export function SummaryModal({ summary, onNext, onRetry, onOpenShop, onTitle }: 
           Sold {summary.snowSold} m³ · +{summary.xpGained} XP · Lv.{summary.level}
         </div>
         <div className="mt-1 text-xs text-[#9ec5e6] tabular-nums">
-          Bonus +${summary.bonusCash.toLocaleString()} · Bank ${summary.totalCash.toLocaleString()} · Best ${summary.bestScore.toLocaleString()}
+          Final sale +${summary.finalSale ?? 0} · Bonus +${summary.bonusCash.toLocaleString()} · Bank ${summary.totalCash.toLocaleString()} · Best ${summary.bestScore.toLocaleString()}
         </div>
 
         <div className="summary-actions mt-6 grid grid-cols-2 gap-2.5">

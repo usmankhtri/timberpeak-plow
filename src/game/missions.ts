@@ -18,6 +18,14 @@ export function getTodayKey(now = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export function refreshDailyQuests(save: Pick<SaveData,'questDay'|'quests'>, now = new Date()) {
+  const day = getTodayKey(now);
+  if (day === save.questDay) return false;
+  save.quests = createInitialQuests();
+  save.questDay = day;
+  return true;
+}
+
 export function getWeeklySeasonInfo(now = new Date()): { seasonId: string; label: string; timeLeftLabel: string } {
   const utc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const dayNum = utc.getUTCDay() || 7; // Mon=1 .. Sun=7

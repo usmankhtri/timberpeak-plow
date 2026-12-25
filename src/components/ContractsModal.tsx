@@ -30,7 +30,7 @@ export function ContractsModal({
         className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border-2 border-[#38bdf8]/40 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl"
         style={{ backgroundColor: '#1f2a36' }}
       >
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+        <div className="jobs-header flex items-center justify-between gap-3 pb-3 border-b border-white/10">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#0284c7]/25 flex items-center justify-center text-[#38bdf8]">
               <Map className="w-5 h-5" />
@@ -40,7 +40,7 @@ export function ContractsModal({
                 Valley Contracts
               </h2>
               <p className="text-xs text-[#9ec5e6]">
-                Unlock tougher storms for deeper snow and bigger cash multipliers
+                Plow the gold dots inside the ring. Starting a job replaces this drive.
               </p>
             </div>
           </div>
@@ -83,7 +83,7 @@ export function ContractsModal({
                       {c.name}
                     </span>
                     <span className="text-[11px] font-extrabold text-[#4ade80] tabular-nums">
-                      ×{c.cashMult.toFixed(1)} Cash
+                      ×{c.cashMult} Cash
                     </span>
                     {completed && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#34d399]">
@@ -120,7 +120,7 @@ export function ContractsModal({
                     }`}
                   >
                     <Play className="w-3.5 h-3.5" />
-                    <span>{active ? 'Play Again' : 'Start Run'}</span>
+                    <span>{active ? 'Restart job' : c.durationSec ? 'Start job' : 'Free drive'}</span>
                   </button>
                 ) : (
                   <div className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#111821] text-[#7c93aa] text-[11px] font-bold tabular-nums">

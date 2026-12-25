@@ -1,3 +1,4 @@
+import { getContractDef } from '../game/contracts';
 import { circuit, type Run } from '../game/firstDrive';
 import { SNOW_CELL_SIZE } from '../game/types';
 import { useRef, useState } from 'react';
@@ -24,6 +25,8 @@ import {
 } from './mapSvgLayers';
 
 interface ValleyMapModalProps {
+  jobId?: string;
+  fromPause: boolean;
   run: Run | null;
   clearedRoads: () => Array<{x:number; z:number; width:number}>;
   playerX: number;
@@ -59,7 +62,7 @@ function clampCenter(cx: number, cy: number, zoom: number): { x: number; y: numb
 }
 
 export function ValleyMapModal({
-  run, clearedRoads,
+  jobId, fromPause, run, clearedRoads,
   playerX,
   playerZ,
   playerHeading,
@@ -80,6 +83,8 @@ export function ValleyMapModal({
   onClearWaypoint,
   onClose,
 }: ValleyMapModalProps) {
+  const job = jobId ? getContractDef(jobId) : undefined;
+  const area = job?.area;
   const [showCleared, setShowCleared] = useState(true);
   const [roadPath] = useState(() => clearedRoads().map(row =>
     'M' + toMap(row.x) + ' ' + toMap(row.z) + 'h' + scaleLen(row.width)
@@ -261,6 +266,8 @@ export function ValleyMapModal({
                 </text>
               ))}
 
+              {area && <circle cx={toMap(area.x)} cy={toMap(area.z)} r={scaleLen(area.radius)}
+                fill="#ffc04635" stroke="#ffc046" strokeWidth="5" pointerEvents="none"/>}
               {/* Active Town Order Route Line */}
               {!run && activeOrderName && (
                 <g pointerEvents="none">
@@ -482,6 +489,9 @@ export function ValleyMapModal({
 
           {/* Right Quick-Navigation Sidebar */}
           <div className="lg:w-[270px] shrink-0 flex flex-col gap-2.5 lg:overflow-y-auto">
+            {area && <button className="glass job-pin" onClick={()=>applyZoom(MAX_ZOOM,toMap(area.x),toMap(area.z))}>
+              <Crosshair size={16}/> Show job · {job?.clearTargetPct}% target
+            </button>}
             {run && <b className="text-amber-300">Lantern Run · {circuit[run.lit]?.name ?? 'Complete'}</b>}
             <button className="glass" aria-pressed={showCleared} onClick={() => setShowCleared(!showCleared)}>
               <span className="text-emerald-300">━━</span> Cleared roads {showCleared ? 'on' : 'off'}
@@ -531,7 +541,7 @@ export function ValleyMapModal({
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9cb3c9] mb-2">
                 Quick Destinations
               </p>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="quick-destinations grid grid-cols-2 gap-1.5">
                 {QUICK_PINS.map((pin) => {
                   const d = Math.round(Math.hypot(pin.x - playerX, pin.z - playerZ));
                   return (
@@ -564,7 +574,7 @@ export function ValleyMapModal({
             {/* Compact Legend */}
             <div className="rounded-xl p-2.5 bg-white/[0.03] border border-white/8 grid grid-cols-2 gap-y-1.5 gap-x-2 text-[10.5px] font-semibold text-[#cbd5e1]">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" /> You</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#22d3ee]" /> Order</span>
+              <span className="flex items-center gap-1.5"><span className={'w-2.5 h-2.5 rounded-full '+(area || run ? 'bg-amber-300' : 'bg-cyan-400')} />{area?'Job':run?'Lantern':'Order'}</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" /> Sell Pad</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rotate-45 bg-[#fde047]" /> Bonus Drift</span>
             </div>
@@ -574,7 +584,7 @@ export function ValleyMapModal({
               onClick={onClose}
               className="mt-auto w-full py-2.5 rounded-xl bg-[#b8372b] hover:bg-[#9e2b20] text-[#fdf8f0] text-sm font-extrabold tracking-wide shadow-md cursor-pointer transition-colors"
             >
-              Back to Driving
+              {fromPause ? 'Back to garage' : 'Back to driving'}
             </button>
           </div>
         </div>

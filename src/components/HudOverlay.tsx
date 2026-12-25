@@ -1,3 +1,4 @@
+import { getContractDef } from '../game/contracts';
 import { getUpgradeCost } from '../game/rules';
 import { Check, Truck, Coins, Wrench, Navigation } from 'lucide-react';
 import { ArrowBigUp, ChevronLeft, ChevronRight, Map, Pause, Snowflake, Zap } from 'lucide-react';
@@ -23,7 +24,7 @@ function Objective({ snap: s, game }: DriveProps) {
       sell: [3, Coins, 'Turn snow into cash', (touch?'Tap Sell':pad?'Press A':'Press Enter')+' to open the weigh station.'],
       workshop: [4, Wrench, 'First sale complete!', 'Visit the workshop to see what your cash can buy.'],
       steer: [5, Navigation, 'Make a turn', 'Hold '+throttle+' and '+steer+' while moving.'],
-      done: [5, Check, 'Ready for the valley', 'Follow the blue arrow to earn a delivery tip. Sell your snow to collect it.'],
+      done: [5, Check, 'Ready for the valley', 'Drive into the blue delivery marker, then sell snow to collect the tip.'],
     } as const;
     const [step,Icon,title,instruction] = steps[lesson];
     return <div className="objective guide">
@@ -36,25 +37,32 @@ function Objective({ snap: s, game }: DriveProps) {
   }
   if (run) {
     const target = circuit[run.lit];
-    if (!target) return <div className="objective finish">
-      <span role="status"><b>{run.practice ? 'Practice complete' : run.record ? 'New best!' : 'Valley lit!'}</b>{clock(run.seconds)} {run.practice ? '· Reset used' : '· Best ' + clock(s.lanternBest)}</span>
-      <button className="primary" onClick={() => game.restartShift()}>Retry</button>
-      <button className="learn" onClick={() => game.returnToTitle()}>Menu</button>
-    </div>;
+    if (!target) return null;
     return <div className="objective lantern">
       <span><b>{run.practice && 'Practice · '}{run.lit} / {circuit.length} lit · {clock(run.seconds)}</b>
         <span role="status">{run.lit ? target.name : 'Drive through the gold ring'}</span> · {distance(target)}
       </span>
     </div>;
   }
-  if (!s.freeRoam) return <div className="objective"><span><b><time>{Math.ceil(s.timeRemaining)}s</time> · {s.activeContractName}</b>
-    Roads cleared {s.clearedPct}% / {s.contractTargetPct}%</span></div>;
+  if (!s.freeRoam) {
+    const area = getContractDef(s.activeContractId).area;
+    const away = area && Math.hypot(area.x-s.playerX,area.z-s.playerZ)>area.radius+3;
+    const instruction = s.snowLoad>=s.hopperCapacity ? 'Sell to keep plowing' :
+      s.waypoint ? 'Pin · '+distance(s.waypoint) :
+      away ? 'Gold zone · '+distance(area) : 'Plow the gold dots';
+    return <div className="objective job">
+      <span><b><time>{Math.ceil(s.timeRemaining)}s</time> · {s.activeContractName}</b>
+        {instruction} · {s.clearedPct}% / {s.contractTargetPct}%
+        <progress aria-label="Job progress" value={s.clearedPct} max={s.contractTargetPct}/>
+      </span>
+    </div>;
+  }
   const full = s.snowLoad >= .8 * s.hopperCapacity;
   return <div className="objective"><span>
-    {full ? <><b>Sell your snow</b>Green pad · {distance(SELL_ZONE)}</>
+    {full ? <><b>Choose Sell or slow down</b>Green pad · {distance(SELL_ZONE)}</>
       : s.waypoint ? <><b>Waypoint</b>{distance(s.waypoint)} away</>
-      : s.stormEventActive ? <><b>Storm · {s.stormEventPct}%</b>{s.stormEventName} · {s.stormEventDistM} m</>
-      : <><b>Deliver for a ${s.activeOrderTip} tip</b>{s.activeOrderName} · {s.activeOrderDistM} m</>}
+      : s.stormEventActive ? <><b>Storm · {s.stormSeconds}s · ${s.stormEventReward}</b>Plow {s.stormEventName} · {s.stormEventPct}% / 72%</>
+      : <><b>Reach the blue marker · +${s.activeOrderTip}</b>{s.activeOrderName} · {s.activeOrderDistM} m</>}
   </span></div>;
 }
 
@@ -89,6 +97,7 @@ function TouchPads({snap, game}: DriveProps) {
 export function HudOverlay({snap, game}: DriveProps) {
   const touch = snap.inputDevice === 'touch';
   const light = snap.run && circuit[snap.run.lit];
+  const area = !snap.freeRoam ? getContractDef(snap.activeContractId).area : undefined;
   const load = Math.floor(snap.snowLoad);
   const canSell = load >= 1 && (!snap.lesson || snap.lesson === 'sell');
   const target = getUpgradeCost('blade',0);
@@ -102,20 +111,23 @@ export function HudOverlay({snap, game}: DriveProps) {
     sell: null, none: null,
   } as const;
   const zone = zoneActions[snap.zonePrompt];
+  const caption = snap.settings.audioSubtitles && snap.audioCaption;
+  const notice = caption || (!hints && snap.toastText);
+  const ready = snap.quests.some(q=>!q.claimed && q.progress>=q.target);
   return <div data-lesson={snap.lesson} className={'drive' + (snap.settings.tvSafeMargin ? ' safe' : '')}>
     <div className="drive-top">
-      <div className="hud-menu">
+      <div className={'hud-menu'+(ready && !hints?' reward-ready':'')}>
         <button className="glass" title="Menu and garage" aria-label="Pause Game" onClick={() => game.togglePause()}><Pause fill="currentColor"/><span>Menu</span></button>
         <button className="glass" aria-label="Valley map" title="Valley map" onClick={() => game.openMap()}><Map/></button>
       </div>
       <Objective snap={snap} game={game}/>
-      <div className="wallet">${snap.cash.toLocaleString()}<small>{snap.clearedPct}% clear</small></div>
+      <div className="wallet">${snap.cash.toLocaleString()}<small>{snap.run ? 'Lantern Run' : snap.freeRoam ? snap.clearedPct+'% clear' : 'Bank'}</small></div>
     </div>
     {!hints && snap.floatingPopups.map(fp => <b key={fp.id} className="floating-gain"
       style={{left: fp.xPct + '%',top: fp.yPct + '%',color:fp.color}}>{fp.text}</b>)}
     {touch ? <TouchPads snap={snap} game={game}/> : <>
       {!snap.lesson && snap.settings.showMinimap && <div className="mini">
-        <Minimap lantern={!!light}
+        <Minimap lantern={!!light} area={area}
               playerX={snap.playerX}
               playerZ={snap.playerZ}
               playerHeading={snap.playerHeading}
@@ -142,19 +154,23 @@ export function HudOverlay({snap, game}: DriveProps) {
         <kbd>{snap.inputDevice==='gamepad'?'RT':'W'}</kbd>{snap.lesson==='steer' && <b> + {snap.inputDevice==='gamepad'?'Left stick':'A / D'}</b>} Hold to drive
       </div>}
       {snap.lesson==='workshop' && <button className="primary" onClick={()=>game.openUpgrades()}>Visit workshop</button>}
-      {saving && <button className={snap.cash>=target?'primary':'readout'} onClick={()=>game.openUpgrades()}>
+      {saving && !zone && !notice && snap.bladeHeight!=='up' && <button className={snap.cash>=target?'primary':'readout'} onClick={()=>game.openUpgrades()}>
         {snap.cash>=target?'Upgrade your blade':'Blade goal · $'+snap.cash+' / $'+target}
       </button>}
       {snap.bladeHeight === 'up' && !snap.run &&
         <button className="primary" onClick={() => game.setBladeHeight('down')}>Lower blade</button>}
-      {snap.settings.audioSubtitles && snap.audioCaption && <div className="readout">{snap.audioCaption}</div>}
-      {!hints && (zone ? <button className="primary" onClick={zone[1]}>{zone[0]}</button>
-        : snap.toastText ? <div className="readout">{snap.toastText}</div>
-        : snap.comboMultiplier > 1 ? <div className="readout">Combo ×{snap.comboMultiplier.toFixed(1)}</div> : null)}
+      {snap.bladeHeight !== 'up' && (!hints && zone
+        ? <button className="primary" onClick={zone[1]}>{zone[0]}</button>
+        : notice ? <div className="readout">{notice}</div>
+        : !saving && !hints && snap.comboMultiplier > 1 ? <div className="readout">Combo ×{snap.comboMultiplier}</div> : null)}
       <div className="instruments">
         <span aria-label={'Speed ' + snap.speedKmh + ' km/h'}>{snap.speedKmh} <small>km/h</small></span>
         <span className="load"><Snowflake size={16}/>{load}/{snap.hopperCapacity}</span>
-        {canSell && <button className={snap.lesson === 'sell' ? 'primary' : 'quick-sell'} onClick={() => snap.lesson==='sell'?game.openSell():game.sellTruckHopper()}>Sell</button>}
+        {canSell && <button aria-label="Sell" className={snap.lesson === 'sell' ? 'primary' : 'quick-sell'} onClick={e => {
+          e.currentTarget.blur();
+          if (snap.lesson==='sell') game.openSell();
+          else game.sellTruckHopper();
+        }}>Sell{!snap.lesson && <small> +${snap.hopperQuote}</small>}</button>}
       </div>
     </div>
   </div>;

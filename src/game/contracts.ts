@@ -1,6 +1,9 @@
 import { LightingMood, WeatherKind } from './types';
 
+export interface WorkArea { x: number; z: number; radius: number }
+
 export interface ContractDef {
+  area?: WorkArea;
   id: string;
   name: string;
   zone: string;
@@ -21,7 +24,8 @@ export const CONTRACTS: ReadonlyArray<ContractDef> = [
     id: 'village_rush',
     name: 'Village Square Rush',
     zone: 'Village Square',
-    desc: 'Classic morning clear. Haul snow to the green Sell Pad to earn every dollar.',
+    area: { x: 8, z: 22, radius: 7.5 },
+    desc: 'Clear the gold dots on South Main. Turn around and plow the next lane.',
     clearTargetPct: 80,
     durationSec: 180,
     snowDepthMult: 1.0,
@@ -36,7 +40,8 @@ export const CONTRACTS: ReadonlyArray<ContractDef> = [
     id: 'night_resort',
     name: 'Twilight Resort Haul',
     zone: 'Pine Ridge Resort',
-    desc: 'Deep powder drifts under warm dusk streetlamps. Bigger loads & better payouts.',
+    area: { x: -37, z: -28, radius: 11 },
+    desc: 'Clear the resort parking lot. Start along the edge and work inward.',
     clearTargetPct: 85,
     durationSec: 210,
     snowDepthMult: 1.3,
@@ -51,7 +56,8 @@ export const CONTRACTS: ReadonlyArray<ContractDef> = [
     id: 'sawmill_blizzard',
     name: 'Sawmill Blizzard Run',
     zone: 'Mountain Sawmill',
-    desc: 'Whiteout squalls, slick black ice & constant drift-back. Chains recommended!',
+    area: { x: 37, z: -28, radius: 14 },
+    desc: 'Plow the sawmill yard and approach roads before the snow returns.',
     clearTargetPct: 88,
     durationSec: 240,
     snowDepthMult: 1.45,
@@ -66,7 +72,8 @@ export const CONTRACTS: ReadonlyArray<ContractDef> = [
     id: 'summit_marathon',
     name: 'Summit Peak Marathon',
     zone: 'Summit Observatory',
-    desc: 'Extreme storm contract with deepest packed snow and massive bonus payouts.',
+    area: { x: 0, z: -72, radius: 19 },
+    desc: 'Clear the summit highway in a blizzard. A wider blade helps.',
     clearTargetPct: 92,
     durationSec: 300,
     snowDepthMult: 1.65,
@@ -81,7 +88,7 @@ export const CONTRACTS: ReadonlyArray<ContractDef> = [
     id: 'free_roam',
     name: 'Endless Free Roam',
     zone: 'All Timberpeak',
-    desc: 'No timer. Pure simulator grind — upgrade trucks, towers & hoard for booms.',
+    desc: 'Explore the valley, deliver orders and upgrade your fleet at your own pace.',
     clearTargetPct: 100,
     durationSec: 0,
     snowDepthMult: 1.15,

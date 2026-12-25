@@ -22,10 +22,11 @@ const server = http.createServer((req, res) => {
 async function run(browser, target) {
   const banner = target === 'banner';
   const lesson = target === 'lesson';
-  const build = banner ? 'crazygames-full' : lesson ? 'portal' : target;
+  const career = target === 'career';
+  const build = banner ? 'crazygames-full' : lesson || career ? 'portal' : target;
   root = path.resolve(build === 'standalone' ? 'dist' : 'build/' + build);
   const url = 'http://127.0.0.1:' + server.address().port + '/game/';
-  const mobile = target === 'gamepix';
+  const mobile = target === 'gamepix' || career;
   const context = await browser.newContext({
     viewport: banner ? {width:1500,height:700} : mobile ? { width: 390, height: 844 } : { width: 960, height: 540 },
     hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block',
@@ -62,7 +63,9 @@ async function run(browser, target) {
       window.AudioContext = undefined;
     } else if (!localStorage.getItem(key)) {
       localStorage.setItem(key, JSON.stringify({
-        guideDone: target === 'banner', cash: target === 'lesson' ? 0 : 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
+        ...(target === 'career' ? {questDay:new Date().toISOString().slice(0,10),
+          quests:[{id:'golden_hits',progress:3,claimed:false}],totalSnowCleared:140} : {}),
+        guideDone: target === 'banner' || target === 'career', cash: target === 'lesson' ? 0 : 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
       }));
     }
   }, { key, target });
@@ -73,13 +76,63 @@ async function run(browser, target) {
     await page.waitForSelector('[data-start]');
     if (target === 'standalone') await page.getByText('Sign In', { exact: true }).waitFor();
     else assert.equal(await page.getByText('Sign In', { exact: true }).count(), 0);
-    if (lesson) {
+    if (career) await page.getByText('Timed Shift',{exact:true}).tap();
+    else if (lesson) {
       await page.getByText('How to play').click();
       await page.getByText('Start guided drive').click();
     } else if (mobile) await page.locator('[data-start]').tap();
     else await page.locator('[data-start]').click();
     await state('playing');
-    if (banner) {
+    if (career) {
+      const read = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)),key);
+      const tap = text => page.getByText(text,{exact:true}).first().tap();
+      const label = text => page.getByLabel(text,{exact:true}).tap();
+      const pause = async () => { await label('Pause Game'); await state('paused'); };
+      await page.getByLabel('Job progress').waitFor();
+      await pause();
+      await tap('Driver log');
+      await tap('Claim');
+      await page.getByText('Claimed',{exact:true}).waitFor();
+      assert.equal((await read()).cash,1062);
+      await page.getByRole('button',{name:/Badges/}).tap();
+      await page.getByText('Trailblazer').waitFor();
+      await tap('Garage');
+      await tap('Trucks');
+      await tap('ranger');
+      await page.getByRole('button',{name:/^Buy/}).tap();
+      assert.equal((await read()).activeRig,'ranger');
+      await label('Close Truck Shop');
+      await tap('Upgrades');
+      await tap('Depot');
+      await page.locator('article').filter({hasText:'Contract Heater'}).getByRole('button',{name:/^Buy/}).tap();
+      assert.equal((await read()).cash,97);
+      await label('Close Upgrades');
+      await tap('Resume');
+      await state('playing');
+      assert.ok(parseInt(await page.locator('.job time').innerText(),10)>180);
+      await label('Valley map');
+      await page.getByRole('button',{name:/Show job/}).tap();
+      await label('Reset View');
+      await label('Close Map');
+      await pause();
+      await tap('Settings');
+      await tap('Accessibility');
+      await tap('Reduce motion');
+      await label('Close settings');
+      await tap('Main menu');
+      await page.reload();
+      await page.waitForSelector('[data-start]');
+      const restored = await read();
+      assert.equal(restored.upgrades.heater,1);
+      assert.equal(restored.activeRig,'ranger');
+      assert.equal(restored.quests.find(q=>q.id==='golden_hits').claimed,true);
+      assert.equal(restored.settings.reducedMotion,true);
+      await page.locator('[data-start]').tap();
+      await pause();
+      await tap('Driver log');
+      assert.equal(await page.getByText('Claim',{exact:true}).count(),0);
+      await page.getByText('Claimed',{exact:true}).waitFor();
+    } else if (banner) {
       await wait(600);
       // Accelerate only the elapsed play clock. Wait out the real menu dwell time.
       await page.evaluate(() => {
