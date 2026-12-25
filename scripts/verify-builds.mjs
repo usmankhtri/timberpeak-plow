@@ -40,6 +40,18 @@ for (const target of targets) {
   if (!standalone) assert.doesNotMatch(js, /securepubads|googletag|doubleclick\.net/i);
   if (standalone) {
     assert.ok(js.includes('firebase'));
+    const client = JSON.parse(readFileSync('firebase-applet-config.json', 'utf8'));
+    const deployment = JSON.parse(readFileSync('firebase.json', 'utf8'));
+    assert.ok(js.includes(client.projectId) && js.includes(client.appId), 'Firebase web app mismatch');
+    assert.equal(client.firestoreDatabaseId, deployment.firestore.database);
+    assert.equal(deployment.auth.providers.anonymous, true);
+    const { indexes } = JSON.parse(readFileSync(deployment.firestore.indexes, 'utf8'));
+    for (const metric of ['lifetimeCash', 'rebirths', 'bestScore', 'totalSnowCleared']) {
+      assert.ok(indexes.some(({collectionGroup, queryScope, fields}) =>
+        collectionGroup === 'leaderboard' && queryScope === 'COLLECTION' && fields.length === 2 &&
+        fields[0].fieldPath === 'isPublic' && fields[0].order === 'ASCENDING' &&
+        fields[1].fieldPath === metric && fields[1].order === 'DESCENDING'), 'Missing ranking index for ' + metric);
+    }
     assert.doesNotMatch(js, /Sign in with Google|Verified Google account required|demo-timberpeak/i);
     assert.match(html, /rel="canonical" href="https:\/\/timberpeak\.vercel\.app\/"/);
     const schema = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);

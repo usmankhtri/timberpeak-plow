@@ -12,13 +12,9 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Anonymous Auth issues a browser-specific UID. Existing verified
-    // sessions keep their original UID and claim during migration.
+    // The username-only project issues browser-specific anonymous identities.
     function isDriver() {
-      return isSignedIn() && (
-        request.auth.token.firebase.sign_in_provider == 'anonymous'
-        || request.auth.token.get('email_verified', false) == true
-      );
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
     function profileUses(uid, name) {

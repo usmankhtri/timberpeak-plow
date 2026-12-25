@@ -1,6 +1,6 @@
 # Validation record
 
-Environment used Windows, Node 24.20, Bun 1.5.0, installed Chrome in headless mode and a temporary installation of playwright-core outside project dependencies. No production backend writes, live ads, external uploads or live account sign-in. “Pass” describes only the specified test.
+Environment used Windows, Node 24.20, Bun 1.5.0, installed Chrome in headless mode and a temporary installation of playwright-core outside project dependencies. The local checks below use isolated test data and simulated ads. “Pass” describes only the specified test.
 
 ## Executed
 
@@ -52,5 +52,5 @@ The smoke suite serves the builds on loopback, blocks external services and uses
 - [ ] Check buying, buying max, blocked purchases, rigs, towers, selling, silo, live market, XP, claims, daily rollover, orders, map waypoints, offline earnings, rebirth and reset in a disposable profile. Verify storm success and expiration.
 - [ ] Test physical controller reconnection and analog navigation, simultaneous steer/drive touch, pointer cancellation, tablet keyboard switching, settings and accessibility. Listen for clipping, resume behavior, radio changes, horn and silence during ads. Check mute before a break.
 - [ ] Validate backup copy/import and clipboard refusal in a restricted iframe. Test a pre-existing v3 save, real quota exhaustion, private mode, simultaneous tabs and cross-device cloud conflicts. Keep a backup before reset or import.
-- [ ] In Firebase Emulator Suite or an isolated staging project, test first claim, duplicate claim, rename, owner isolation, public reads, stale login, offline reconnect, guest mode and board sorting. Recheck `security_spec.md` against deployed rules with authorization. Never exercise these tests against the live database.
+- [ ] In Firebase Emulator Suite or an isolated staging project, test first claim, duplicate claim, rename, owner isolation, public reads, stale login, offline reconnect, guest mode and board sorting. Recheck `security_spec.md` against deployed rules with authorization. Keep adversarial and load testing isolated from the live database.
 - [ ] Validate Inspector, CrazyGames Preview, GamePix Toolkit and the GameDistribution dashboard with approved SDK access. Verify actual filled and unfilled ads, SDK failure, account changes, host mute, repeated clicks and host focus. Test each draft portal preview. Confirm creative eligibility and agreements before publication.

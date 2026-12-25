@@ -1,6 +1,6 @@
 # Timberpeak Plow publishing guide
 
-Local review branch `codex/multiplatform-publishing` starts at `1b9ae3f` in [the project repository](https://github.com/usmankhtri/timberpeak-plow). The default build remains the standalone app for [timberpeak.vercel.app](https://timberpeak.vercel.app/). No production deployment, live Firebase rules update, account submission or agreement is part of this work.
+Local review branch `codex/multiplatform-publishing` starts at `1b9ae3f` in [the project repository](https://github.com/usmankhtri/timberpeak-plow). The default build remains the standalone app for [timberpeak.vercel.app](https://timberpeak.vercel.app/).
 
 ## Standalone release checks
 
@@ -12,9 +12,11 @@ Use the database ID configured in `firebase-applet-config.json`. Merge the four 
 
 For local review, start the Firebase CLI with `firebase emulators:start --config firebase.emulators.json --only auth,firestore --project demo-timberpeak` and run `npm run dev:profiles` in another terminal. Use http://localhost:3000/ and keep both processes running. This mode uses a temporary, local default database, separate from production. The tested environment used Firebase CLI 16.0.1 and Java 25. With Chrome and playwright-core available, run `node scripts/profile-smoke.cjs` against this mode. The script blocks external traffic.
 
-For staging and release, enable [Firebase anonymous sign-in](https://firebase.google.com/docs/auth/web/anonymous-auth). Review and apply [the Firestore rules](../firestore.rules) to the named database above. Keep the emulator configuration local. Check simultaneous claims, retries, reloads, guest mode, returning verified sessions and all ranking tabs in staging.
+Production uses [timberpeak-plow-73d91](https://console.firebase.google.com/project/timberpeak-plow-73d91/overview), the default Firestore database in `us-central1` and [Firebase anonymous sign-in](https://firebase.google.com/docs/auth/web/anonymous-auth). The public client configuration is in `firebase-applet-config.json`. Never ship administrator credentials. The Vercel deployment builds the client. Firebase deployments run separately.
 
-The username is public. The [browser session](https://firebase.google.com/docs/auth/web/auth-state-persistence) establishes ownership. Guest mode pauses uploads and keeps that credential. Clearing site data, losing a device or ending a private session can leave a name inaccessible. Existing verified sessions retain their UID. Plan verified recovery for previous players who lost their sessions before a public rollout. Never transfer a claim on the strength of a name alone. Leave automatic deletion of anonymous users off until a process exists for retiring related claims and scores.
+To update the database, review the existing indexes and the diff to [firestore.rules](../firestore.rules). Use `firebase deploy --only firestore --project timberpeak-plow-73d91` from the repository root with Firebase CLI 16.0.1. Keep `firebase.emulators.json` local. For initial provider setup use `firebase deploy --only auth --project timberpeak-plow-73d91`. Verify that `timberpeak.vercel.app` is authorized, anonymous sign-in is enabled and automatic anonymous user deletion is off after provisioning. Confirm all four indexes are ready before testing the leaderboard.
+
+The username is public. The [browser session](https://firebase.google.com/docs/auth/web/auth-state-persistence) establishes ownership. Guest mode pauses uploads and keeps that credential. Clearing site data, losing a device or ending a private session can leave a name inaccessible. The new project starts with an empty leaderboard. No identities or cloud records were transferred from the former project. The browser save for the game is independent of Firebase. Never transfer a claim on the strength of a name alone. Leave automatic deletion of anonymous users off until a process exists for retiring related claims and scores.
 
 ## Build and verify
 
