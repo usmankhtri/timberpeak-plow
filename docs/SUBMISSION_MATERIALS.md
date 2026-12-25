@@ -2,13 +2,13 @@
 
 **Title** — Timberpeak Plow
 
-**Short description** — Clear snowy mountain roads, upgrade your truck and race to light all seven lanterns at dusk.
+**Short description** — Clear snowy mountain roads, upgrade your truck and chase crystal combos in Powder Rush.
 
 **Long description**
 
 Hold the gas and cut your first path through Timberpeak Valley. Follow the green arrows until your training bag fills, then tap Sell to teleport to the weigh station. Spend the first delivery bonus on a wider blade and head back out. Every third full delivery earns an extra $80.
 
-Try Lantern Run at dusk. Follow the gold rings to light up a seven-stop circuit, then check your splits and race your best time.
+Take a 60-second shot at Powder Rush. Chase crystals anywhere on the road network. Chain five for triple points and unlimited boost, drift through the next row and try to take gold with 6,000 points.
 
 Clear the gold work zone against the clock or explore at your own pace. In free roam, a sudden storm can bury roads you just cleared. Switch to a closer camera, adjust your blade height and decide whether to chase a town order or go after a golden drift. Put your earnings toward a stronger truck, more storage or a depot tower.
 
@@ -49,7 +49,7 @@ No promotional artwork or footage is supplied here. Capture actual gameplay with
 
 1. Show a three-quarter view of the pickup carving a fresh lane with both shoulders visible.
 2. Capture the truck approaching the green pad with a nearly full hopper.
-3. Capture a glowing lantern at dusk with the gold ring and route timer visible.
+3. Capture a Powder Rush combo with the gold crystals and triple-score timer visible.
 4. Show an earned larger rig and the upgrade screen in separate frames.
 5. Capture a real phone view with steering and drive controls visible. Prepare Poki still and animated thumbnails separately.
 

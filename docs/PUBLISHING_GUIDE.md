@@ -2,6 +2,12 @@
 
 Local review branch `codex/multiplatform-publishing` starts at `1b9ae3f` in [the project repository](https://github.com/usmankhtri/timberpeak-plow). The default build remains the standalone app for [timberpeak.vercel.app](https://timberpeak.vercel.app/). No production deployment, Firebase rules update, account submission or agreement is part of this work.
 
+## Standalone release checks
+
+The production canonical URL is https://timberpeak.vercel.app/. The sitemap and robots file point to it. For a new domain update both files, the canonical, the social URLs and structured data together. Verify the 1200×630 social image, crawler access, indexing and search appearance after deployment. The [Google title guidance](https://developers.google.com/search/docs/appearance/title-link) and [snippet guide](https://developers.google.com/search/docs/appearance/snippet) explain how search previews are selected.
+
+Use the database ID configured in `firebase-applet-config.json`. Merge the four definitions in [firestore.indexes.json](../firestore.indexes.json) with existing indexes for that database, keeping all unrelated indexes and field overrides. Check status in the Firebase console using the [index guide](https://firebase.google.com/docs/firestore/query-data/indexing). The leaderboard filters public profiles and [orders before limiting](https://firebase.google.com/docs/firestore/query-data/order-limit-data) to 25. While an index is unavailable, a labeled sample can be shown. Cached results are marked. The profile uses [Google’s sign-in branding](https://developers.google.com/identity/branding-guidelines). Verify the authorized domain, Google provider, username claims, sign-out and all four ranking tabs on staging. The sign-in controls and Google logo are excluded from portal builds. Powder Rush records are local.
+
 ## Build and verify
 
 Use the directory containing package.json, bun.lock and vite.config.ts. The tested toolchain was Node 24.20, Bun 1.5.0 and npm 12.2.3. Bun installs dependencies, npm runs package scripts. Use a clean checkout for distribution.
@@ -38,7 +44,7 @@ For GameDistribution set `VITE_GD_GAME_ID` in the local process or an ignored `.
 
 Serve the selected folder over HTTP. For example, `npm run preview -- --outDir build/poki --host 127.0.0.1 --port 4181`. Use separate ports or fresh browser profiles to isolate storage and prevent a standalone service worker from intercepting portal tests. A local SDK-free fallback cannot prove that hosted integration works.
 
-Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the latest local set in `build/submissions-fleet/`. Earlier submissions folders contain older builds.
+Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the latest local set in `build/submissions-rush/`. Earlier submissions folders contain older builds.
 
 Each verified archive has index.html at the root and three relative assets. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
 
