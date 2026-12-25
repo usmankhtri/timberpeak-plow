@@ -64,3 +64,20 @@ test('SDK rejection or timeout leaves local play available', async () => {
   assert.ok(resumed);
   await assert.rejects(bounded(new Promise(() => {}), 5));
 });
+
+test('a menu placement can release before an ad break or host suspension', async () => {
+  const p = new PlatformManager();
+  let host!: HostControls;
+  const events: string[] = [];
+  await p.connect(async h => {
+    host = h;
+    return {breaks: {summary: async () => { events.push('break'); }}};
+  });
+  const unsubscribe = p.onSuspend(() => events.push('release'));
+  host.pause(true);
+  host.pause(false);
+  await p.transition('summary', () => events.push('continue'));
+  unsubscribe();
+  host.pause(true);
+  assert.deepEqual(events, ['release','release','break','continue']);
+});

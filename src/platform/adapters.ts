@@ -15,6 +15,7 @@ type Crazy = {
     addSettingsChangeListener(listener: (settings: Settings) => void): void;
   };
   data: SaveStore;
+  banner?: PlatformAdapter['banner'];
   ad: { requestAd(type: 'midgame', callbacks: {
     adStarted(): void; adFinished(): void; adError(error: unknown): void;
   }): void };
@@ -87,6 +88,7 @@ export async function crazyGames(host: HostControls): Promise<PlatformAdapter> {
     adapter.store = sdk.data;
   } catch { /* Progress Save disabled. Keep the default local store. */ }
   if (__PLATFORM__ === 'crazygames-full') {
+    adapter.banner = sdk.banner;
     adapter.breaks = {
       summary: () => new Promise<void>((resolve, reject) => {
         sdk.ad.requestAd('midgame', {

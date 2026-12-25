@@ -1,3 +1,4 @@
+import { MenuBanner } from './components/MenuBanner';
 import { useEffect, useRef, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { SnowplowGameEngine } from './game/engine';
@@ -403,6 +404,10 @@ function GameShell() {
         />
       )}
 
+      {!snap.webglError && !snap.lesson && (
+        (__PLATFORM__ === 'crazygames-full' && snap.phase === 'paused' && snap.driveSeconds >= 45) ||
+        (__PLATFORM__ === 'standalone' && !!import.meta.env.VITE_GAM_UNIT && snap.phase === 'summary')
+      ) && <MenuBanner/>}
       {__PLATFORM__ === 'standalone' && <OfflineIndicator />}
     </main>
   );

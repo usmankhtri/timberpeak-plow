@@ -36,6 +36,8 @@ for (const target of targets) {
     assert.equal(js.includes(url), expected === name, target + ' SDK mismatch ' + name);
   }
   assert.equal(js.includes('requestAd('), target === 'crazygames-full', target + ' midgame mismatch');
+  assert.equal(js.includes('requestBanner('), target === 'crazygames-full', target + ' banner mismatch');
+  if (!standalone) assert.doesNotMatch(js, /securepubads|googletag|doubleclick\.net/i);
   if (standalone) {
     assert.ok(js.includes('firebase'));
     assert.match(html, /rel="canonical" href="https:\/\/timberpeak\.vercel\.app\/"/);

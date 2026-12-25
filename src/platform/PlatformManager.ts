@@ -8,6 +8,10 @@ export interface HostControls {
 
 export interface PlatformAdapter {
   store?: SaveStore;
+  banner?: {
+    requestBanner(options: {id: string; width: number; height: number}): Promise<unknown>;
+    clearBanner(id: string): void;
+  };
   device?: 'desktop' | 'tablet' | 'mobile';
   loading?(percent: number): void;
   ready?(): void | Promise<unknown>;
@@ -40,9 +44,15 @@ export class PlatformManager {
   private listener?: () => void;
   private hostMuted = false;
   private adapter: PlatformAdapter = {};
+  private readonly suspensions = new Set<() => void>();
+  onSuspend(stop: () => void) {
+    this.suspensions.add(stop);
+    return () => this.suspensions.delete(stop);
+  }
 
   get blocked() { return this.hostPaused || this.inBreak; }
   get muted() { return this.blocked || this.hostMuted; }
+  get banner() { return this.adapter.banner; }
   get store() { return this.adapter.store; }
   get device() { return this.adapter.device ?? this.deviceHint; }
 
@@ -65,6 +75,7 @@ export class PlatformManager {
   }
 
   private changed() {
+    if (this.blocked) this.suspensions.forEach(stop=>stop());
     this.listener?.();
     this.sync();
   }
