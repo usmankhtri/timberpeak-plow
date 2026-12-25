@@ -50,7 +50,7 @@ export function RebirthModal({
       aria-label="Rebirth Shrine"
     >
       <div
-        className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl border border-[#c084fc]/45 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
+        className="station w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl border border-[#c084fc]/45 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
         style={{ backgroundColor: '#1f1530' }}
       >
         {/* Header */}
@@ -206,7 +206,7 @@ export function RebirthModal({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
+        <div className="station-footer shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
           <button
             type="button"
             onClick={onClose}

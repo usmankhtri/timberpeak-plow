@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
+import { LoadingScreen } from './components/LoadingScreen';
 import { initializePlatform } from './platform';
 import './index.css';
 
@@ -17,5 +17,8 @@ if (typeof window !== 'undefined') {
 }
 
 const root = createRoot(document.getElementById('root')!);
-root.render(<main role="status" className="grid h-dvh place-items-center text-white">Loading Timberpeak Plow…</main>);
-void initializePlatform().then(() => root.render(<App />));
+root.render(<main className="game-shell"><LoadingScreen progress={0} label="Opening Timberpeak Valley…"/></main>);
+void Promise.all([initializePlatform(), import('./App.tsx')]).then(([, { default: App }]) =>
+  requestAnimationFrame(() => root.render(<App />))
+).catch(() => root.render(<main className="boot">Could not load the valley.<button className="primary" onClick={() => location.reload()}>Retry</button></main>));
+import './alpine.css';

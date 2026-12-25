@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   BUILDINGS,
   DEPOT_YARD,
@@ -69,7 +70,7 @@ interface TerrainLayersProps {
   detailed?: boolean;
 }
 
-export function ValleyTerrainLayers({ detailed = false }: TerrainLayersProps) {
+export const ValleyTerrainLayers = memo(function ValleyTerrainLayers({ detailed = false }: TerrainLayersProps) {
   const hwSize = scaleLen(HIGHWAY_LOOP_R * 2);
   const hwW = scaleLen(HIGHWAY_HALF_WIDTH * 2);
   const innerSize = scaleLen(INNER_LOOP_R * 2);
@@ -299,4 +300,4 @@ export function ValleyTerrainLayers({ detailed = false }: TerrainLayersProps) {
       })}
     </g>
   );
-}
+});

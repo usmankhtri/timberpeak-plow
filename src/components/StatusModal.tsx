@@ -1,105 +1,93 @@
+import { useState } from 'react';
+import { Wrench, Truck, Coins, ClipboardList, Sparkles, Settings, Map, Home, RefreshCw, Play } from 'lucide-react';
 import { ShiftSummary } from '../game/types';
+import type { DriveProps } from './HudOverlay';
+import { FullscreenButton } from './TitleOverlay';
+import { AnalogCluster } from './AnalogCluster';
 
-interface PauseModalProps {
-  clearedPct: number;
-  shiftCash: number;
-  onResume: () => void;
-  onOpenShop: () => void;
-  onOpenSettings: () => void;
-  onRestart: () => void;
-  onTitle: () => void;
-}
-
-export function PauseModal({
-  clearedPct,
-  shiftCash,
-  onResume,
-  onOpenShop,
-  onOpenSettings,
-  onRestart,
-  onTitle,
-}: PauseModalProps) {
-  return (
-    <div
-      className="fixed inset-0 z-30 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(18, 25, 34, 0.72)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Game Paused"
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl border-2 border-white/15 p-6 text-center text-[#f7f2e8] shadow-2xl"
-        style={{ backgroundColor: '#1f2a36' }}
-      >
-        <h2 className="text-2xl font-extrabold text-[#fdf8f0]">Paused</h2>
-
-        <div className="mt-4 grid grid-cols-2 gap-3 tabular-nums">
-          <div className="rounded-xl bg-[#283545] py-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#9ec5e6]">
-              Cleared
+export function PauseModal({ snap: s, game }: DriveProps) {
+  const [tab, setTab] = useState('Garage');
+  const touch = s.inputDevice === 'touch';
+  const pad = s.inputDevice === 'gamepad';
+  const rewards = s.quests.some(q => !q.claimed && q.progress >= q.target);
+  return <div className="shade" role="dialog" aria-modal="true" aria-label="Game paused">
+    <div className="panel">
+      <header>
+        <h2>Paused</h2>
+        <span>{s.districtName} · ${s.cash.toLocaleString()}</span>
+        <FullscreenButton/>
+        <button className="primary" onClick={() => game.resume()}><Play size={16} fill="currentColor"/>Resume</button>
+      </header>
+      <div className="panel-content">
+        <nav aria-label="Pause menu">
+          {['Garage','Truck','Radio','Controls'].map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
+          <button onClick={() => game.openSettings()}><Settings size={16}/>Settings</button>
+        </nav>
+        <section key={tab}>
+          {tab === 'Garage' && <>
+            {s.offlineEarned > 0 && <button className="primary mb-3" onClick={() => game.claimOfflineEarnings()}>Claim ${s.offlineEarned} earned away</button>}
+            <div className="hub-grid">
+              <button className="glass" onClick={() => game.openUpgrades()}><Wrench/>{rewards ? 'Claim quest' : 'Upgrades'}</button>
+              <button className="glass" onClick={() => game.openShop()}><Truck/>Trucks</button>
+              <button className="glass" onClick={() => game.openSell()}><Coins/>Sell & store</button>
+              <button className="glass" onClick={() => game.openContracts()}><ClipboardList/>Contracts</button>
+              <button className="glass" onClick={() => game.openMap()}><Map/>Map</button>
+              <button className="glass" onClick={() => game.openRebirth()}><Sparkles/>Rebirth</button>
             </div>
-            <div className="text-2xl font-extrabold">{clearedPct}%</div>
-          </div>
-          <div className="rounded-xl bg-[#283545] py-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#fcd34d]">
-              Shift Cash
+            <p>Level {s.level} · {s.xp} / {s.xpForNext} XP · {s.clearedPct}% cleared · +${s.shiftCash} this drive</p>
+            <div className="pair">
+              <button className="glass" onClick={() => game.restartShift()}><RefreshCw/>Restart</button>
+              <button className="glass" onClick={() => game.returnToTitle()}><Home/>Main menu</button>
             </div>
-            <div className="text-2xl font-extrabold text-[#fde68a]">${shiftCash.toLocaleString()}</div>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={onResume}
-            className="w-full py-3 rounded-xl bg-[#b8372b] hover:bg-[#a02c22] font-bold text-[#fdf8f0] shadow-[0_4px_0_#761e17] cursor-pointer"
-          >
-            Resume
-          </button>
-          <button
-            type="button"
-            onClick={onOpenShop}
-            className="w-full py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#fbbf24] font-bold text-[#1a222c] cursor-pointer"
-          >
-            Shop & Rebirth
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="w-full py-2.5 rounded-xl bg-[#283545] hover:bg-[#344559] font-semibold text-[#9ec5e6] cursor-pointer"
-          >
-            Settings
-          </button>
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={onRestart}
-              className="py-2.5 rounded-xl bg-[#2d3b4b] hover:bg-[#3a4b5f] text-sm font-semibold cursor-pointer"
-            >
-              Restart Shift
-            </button>
-            <button
-              type="button"
-              onClick={onTitle}
-              className="py-2.5 rounded-xl bg-[#2d3b4b] hover:bg-[#3a4b5f] text-sm font-semibold cursor-pointer"
-            >
-              Main Menu
-            </button>
-          </div>
-        </div>
+          </>}
+          {tab === 'Truck' && <div className="cab">
+            <AnalogCluster speedKmh={s.speedKmh} boostPct={s.boostPct} isBoosting={s.isBoosting}
+              snowLoad={s.snowLoad} hopperCapacity={s.hopperCapacity} autoCashRate={s.autoCashRate}
+              pendingSaleBonus={s.pendingSaleBonus} bladeMode={s.bladeMode} bladeHeight={s.bladeHeight}
+              snowDepthPct={s.snowDepthPct} cameraMode={s.cameraMode} inputDevice={s.inputDevice}
+              onCycleBlade={() => game.cycleBlade()} onCycleBladeHeight={() => game.cycleBladeHeight()}
+              onCycleCamera={() => game.cycleCamera()} onReturnDepot={() => {game.returnToDepot(); game.resume();}}/>
+            <div>
+              <b>{s.weatherLabel} · {s.weatherGripPct}% grip</b>
+              <button className="glass" onClick={() => game.toggleWipers()}>Wipers {s.wipersOn ? 'on' : 'auto'}</button>
+              <button className="glass" onClick={() => game.honkHorn()}>Horn</button>
+              <button className="glass" onClick={() => {game.unstuckTruck(); game.resume();}}>Unstick truck</button>
+            </div>
+          </div>}
+          {tab === 'Radio' && <>
+            <h3>{s.radioFreq} · {s.radioStationName}</h3>
+            <p>{s.radioTrackTitle}</p>
+            <div className="pair">
+              <button className="glass" onClick={() => game.prevRadioStation()}>Previous station</button>
+              <button className="glass" onClick={() => game.nextRadioStation()}>Next station</button>
+              <button className="glass" onClick={() => game.toggleRadio()}>{s.radioPlaying ? 'Stop' : 'Play'} radio</button>
+              <button className="glass" onClick={() => game.nextRadioTrack()}>Next track</button>
+            </div>
+            <button className="learn" onClick={() => game.toggleMute()}>{s.muted ? 'Unmute game' : 'Mute game'}</button>
+          </>}
+          {tab === 'Controls' && <>
+            <h3>First drive</h3>
+            <p>{touch ? 'Hold Gas and steer with your left thumb. Hold Brake to reverse.' : pad ? 'Use RT to drive, LT to reverse and the left stick to steer.' : 'Drive with WASD or arrow keys. Hold Space to drift or Shift to boost.'}</p>
+            <p>Drive through fresh snow with the blade down. Sell a load from the dashboard or slow on the green pad. Spend cash in Garage → Upgrades.</p>
+            <p>The blue marker points to a delivery. Plow around it for a tip. In Lantern Run, follow gold rings in order to beat your time.</p>
+            {!touch && !pad && <p>M map · C camera · Q blade angle · X height · E interact · P pause · U unstick</p>}
+            <button className="primary" onClick={() => game.startShift(true,false,'lesson')}>Restart with tutorial</button>
+          </>}
+        </section>
       </div>
     </div>
-  );
+  </div>;
 }
 
 interface SummaryModalProps {
   summary: ShiftSummary;
   onNext: () => void;
   onRetry: () => void;
+  onTitle: () => void;
   onOpenShop: () => void;
 }
 
-export function SummaryModal({ summary, onNext, onRetry, onOpenShop }: SummaryModalProps) {
+export function SummaryModal({ summary, onNext, onRetry, onOpenShop, onTitle }: SummaryModalProps) {
   return (
     <div
       className="fixed inset-0 z-30 flex items-center justify-center p-4"
@@ -147,13 +135,13 @@ export function SummaryModal({ summary, onNext, onRetry, onOpenShop }: SummaryMo
           Bonus +${summary.bonusCash.toLocaleString()} · Bank ${summary.totalCash.toLocaleString()} · Best ${summary.bestScore.toLocaleString()}
         </div>
 
-        <div className="mt-6 flex flex-col gap-2.5">
+        <div className="summary-actions mt-6 grid grid-cols-2 gap-2.5">
           {summary.victory ? (
             <button
               type="button"
               data-start="true"
               onClick={onNext}
-              className="w-full py-3.5 rounded-xl bg-[#b8372b] hover:bg-[#a02c22] font-bold text-[#fdf8f0] text-base shadow-[0_4px_0_#761e17] cursor-pointer"
+              className="primary col-span-2"
             >
               Next Storm
             </button>
@@ -162,7 +150,7 @@ export function SummaryModal({ summary, onNext, onRetry, onOpenShop }: SummaryMo
               type="button"
               data-start="true"
               onClick={onRetry}
-              className="w-full py-3.5 rounded-xl bg-[#b8372b] hover:bg-[#a02c22] font-bold text-[#fdf8f0] text-base shadow-[0_4px_0_#761e17] cursor-pointer"
+              className="primary col-span-2"
             >
               Try Again
             </button>
@@ -170,9 +158,12 @@ export function SummaryModal({ summary, onNext, onRetry, onOpenShop }: SummaryMo
           <button
             type="button"
             onClick={onOpenShop}
-            className="w-full py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#fbbf24] font-bold text-[#1a222c] cursor-pointer"
+            className="glass"
           >
-            Shop & Rebirth
+            Upgrades
+          </button>
+          <button className="glass" onClick={onTitle}>
+            Main menu
           </button>
         </div>
       </div>

@@ -222,7 +222,6 @@ export function AnalogCluster({
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
-          tabIndex={-1}
           title={isKb ? 'Raise/Lower Blade (X or 1/2/3)' : isPad ? 'Raise/Lower Blade (D-Pad Up)' : 'Raise/Lower Blade'}
           onClick={(e) => {
             e.currentTarget.blur();
@@ -240,7 +239,6 @@ export function AnalogCluster({
 
         <button
           type="button"
-          tabIndex={-1}
           title={isKb ? 'Tilt Blade Angle (Q)' : isPad ? 'Tilt Blade Angle (D-Pad Down)' : 'Tilt Blade Angle'}
           onClick={(e) => {
             e.currentTarget.blur();
@@ -279,7 +277,6 @@ export function AnalogCluster({
         <div className="flex gap-1">
           <button
             type="button"
-            tabIndex={-1}
             title={isKb ? `Camera: ${getCameraLabel(cameraMode)} (C)` : isPad ? `Camera: ${getCameraLabel(cameraMode)} (RB)` : `Camera: ${getCameraLabel(cameraMode)}`}
             aria-label="Cycle Camera"
             onClick={(e) => {
@@ -294,7 +291,6 @@ export function AnalogCluster({
           </button>
           <button
             type="button"
-            tabIndex={-1}
             title={isKb ? 'Return to Depot (T)' : 'Return to Depot'}
             aria-label="Return to Depot"
             onClick={(e) => {

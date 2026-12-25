@@ -20,7 +20,7 @@ import { ValleyMapModal } from './components/ValleyMapModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
 const INITIAL_SNAPSHOT: HudSnapshot = {
-  phase: 'title',
+  phase: 'title', guideDone: false, lesson: null, run: null, lanternBest: 0,
   cash: 0,
   lifetimeCash: 0,
   totalSnowCleared: 0,
@@ -202,20 +202,35 @@ function GameShell() {
     };
   }, []);
 
+  // Each phase owns its controls. Keep keyboard and switch navigation within
+  // the current dialog, even when its contents change between tabs.
+  useEffect(() => {
+    const dialog = document.querySelector<HTMLElement>('.game-shell [role=dialog]');
+    if (!dialog) return;
+    dialog.tabIndex = -1;
+    dialog.focus({preventScroll:true});
+    function trap(event: KeyboardEvent) {
+      if (!dialog || event.key !== 'Tab') return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>('button:enabled,a[href],input:enabled,textarea:enabled,select:enabled'))
+        .filter(item => item.tabIndex >= 0 && item.getClientRects().length);
+      const first = items[0], last = items.at(-1);
+      const current = document.activeElement;
+      if (!first || !last) return;
+      if (current === dialog || !dialog.contains(current) ||
+          current === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    document.addEventListener('keydown',trap);
+    return () => document.removeEventListener('keydown',trap);
+  }, [snap.phase, snap.webglError]);
+
   const isLoading = !snap.webglError && snap.loadingProgress < 100;
-  const showHud =
-    !snap.webglError &&
-    !isLoading &&
-    (snap.phase === 'playing' ||
-      snap.phase === 'paused' ||
-      snap.phase === 'sell' ||
-      snap.phase === 'upgrades' ||
-      snap.phase === 'shop' ||
-      snap.phase === 'rebirth' ||
-      ((snap.phase === 'settings' || snap.phase === 'leaderboard' || snap.phase === 'account' || snap.phase === 'contracts') &&
-        snap.previousPhaseBeforeModal !== 'title'));
+  const showHud = !snap.webglError && !isLoading && snap.phase === 'playing';
 
   const a11yClasses = [
+    snap.settings.reducedMotion ? 'quiet-motion' : '',
     snap.settings.highContrast ? 'a11y-high-contrast' : '',
     snap.settings.colorblindMode ? 'a11y-colorblind' : '',
   ]
@@ -223,7 +238,7 @@ function GameShell() {
     .join(' ');
 
   return (
-    <main className={`relative w-full h-dvh overflow-hidden bg-[#16202a] ${a11yClasses}`}>
+    <main className={`game-shell relative overflow-hidden bg-[#16202a] ${a11yClasses}`}>
       {/* Screen-reader live region for key game events & audio cues */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {snap.phase === 'paused'
@@ -271,7 +286,11 @@ function GameShell() {
           inputDevice={snap.inputDevice}
           tvSafeMargin={snap.settings.tvSafeMargin}
           onStart={() => engineRef.current?.startShift(true)}
-          onFreeRoam={() => engineRef.current?.startShift(false)}
+          guideDone={snap.guideDone}
+          best={snap.lanternBest}
+          onGuide={() => engineRef.current?.startShift(true, false, 'lesson')}
+          onRun={() => engineRef.current?.startShift(true, false, 'lantern')}
+          onTimed={() => engineRef.current?.startShift(false)}
           onOpenLeaderboard={() => engineRef.current?.openLeaderboard()}
           onOpenSettings={() => engineRef.current?.openSettings()}
           onOpenAccount={() => engineRef.current?.openAccount()}
@@ -279,44 +298,11 @@ function GameShell() {
       )}
 
       {showHud && (
-        <HudOverlay
-          snap={snap}
-          onOpenSell={() => engineRef.current?.openSell()}
-          onOpenUpgrades={() => engineRef.current?.openUpgrades()}
-          onOpenShop={() => engineRef.current?.openShop()}
-          onOpenRebirth={() => engineRef.current?.openRebirth()}
-          onOpenContracts={() => engineRef.current?.openContracts()}
-          onOpenMap={() => engineRef.current?.openMap()}
-          onOpenSettings={() => engineRef.current?.openSettings()}
-          onTogglePause={() => engineRef.current?.togglePause()}
-          onCycleBlade={() => engineRef.current?.cycleBlade()}
-          onCycleBladeHeight={() => engineRef.current?.cycleBladeHeight()}
-          onCycleCamera={() => engineRef.current?.cycleCamera()}
-          onHonkHorn={() => engineRef.current?.honkHorn()}
-          onClaimOffline={() => engineRef.current?.claimOfflineEarnings()}
-          onClaimQuest={(id) => engineRef.current?.claimQuest(id)}
-          onReturnDepot={() => engineRef.current?.returnToDepot()}
-          onSellHopper={() => engineRef.current?.sellTruckHopper()}
-          onStoreSilo={() => engineRef.current?.storeTruckHopperInSilo()}
-          onToggleRadio={() => engineRef.current?.toggleRadio()}
-          onPrevStation={() => engineRef.current?.prevRadioStation()}
-          onNextStation={() => engineRef.current?.nextRadioStation()}
-          onNextTrack={() => engineRef.current?.nextRadioTrack()}
-          onSetRadioVolume={(v) => engineRef.current?.setRadioVolume(v)}
-          onTouchControl={(key, pressed) => engineRef.current?.setTouchInput({ [key]: pressed })}
-        />
+        <HudOverlay snap={snap} game={engineRef.current!}/>
       )}
 
       {!snap.webglError && snap.phase === 'paused' && (
-        <PauseModal
-          clearedPct={snap.clearedPct}
-          shiftCash={snap.shiftCash}
-          onResume={() => engineRef.current?.resume()}
-          onOpenShop={() => engineRef.current?.openUpgrades()}
-          onOpenSettings={() => engineRef.current?.openSettings()}
-          onRestart={() => engineRef.current?.startShift(snap.freeRoam)}
-          onTitle={() => engineRef.current?.returnToTitle()}
-        />
+        <PauseModal snap={snap} game={engineRef.current!}/>
       )}
 
       {!snap.webglError && snap.phase === 'sell' && (
@@ -380,6 +366,7 @@ function GameShell() {
         <SummaryModal
           summary={snap.summary}
           onNext={() => engineRef.current?.nextStorm()}
+          onTitle={() => engineRef.current?.returnToTitle()}
           onRetry={() => engineRef.current?.startShift(false)}
           onOpenShop={() => engineRef.current?.openUpgrades()}
         />
@@ -387,6 +374,7 @@ function GameShell() {
 
       {!snap.webglError && snap.phase === 'settings' && (
         <SettingsModal
+          onToggleMute={() => engineRef.current?.toggleMute()}
           getBackup={() => engineRef.current!.getBackup()}
           snap={snap}
           onUpdateSettings={(partial) => engineRef.current?.updateSettings(partial)}
@@ -431,6 +419,8 @@ function GameShell() {
 
       {!snap.webglError && snap.phase === 'map' && (
         <ValleyMapModal
+          run={snap.run}
+          clearedRoads={() => engineRef.current!.clearedRoads()}
           playerX={snap.playerX}
           playerZ={snap.playerZ}
           playerHeading={snap.playerHeading}

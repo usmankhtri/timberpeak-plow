@@ -9,6 +9,7 @@ import {
 import { MAP_SIZE, ValleyTerrainLayers, toMap } from './mapSvgLayers';
 
 interface MinimapProps {
+  lantern?: boolean;
   playerX: number;
   playerZ: number;
   playerHeading: number;
@@ -25,6 +26,7 @@ interface MinimapProps {
 }
 
 export function Minimap({
+  lantern,
   playerX,
   playerZ,
   playerHeading,
@@ -47,7 +49,6 @@ export function Minimap({
   return (
     <button
       type="button"
-      tabIndex={-1}
       onClick={(e) => {
         e.currentTarget.blur();
         onOpenMap();
@@ -79,13 +80,13 @@ export function Minimap({
             y1={pz}
             x2={toMap(activeOrderX)}
             y2={toMap(activeOrderZ)}
-            stroke="#22d3ee"
+            stroke={lantern ? '#ffbe32' : '#22d3ee'}
             strokeWidth="7"
             strokeDasharray="16 14"
             opacity="0.7"
           />
-          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="20" fill="none" stroke="#22d3ee" strokeWidth="7" />
-          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="10" fill="#22d3ee" />
+          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="20" fill="none" stroke={lantern ? '#ffbe32' : '#22d3ee'} strokeWidth="7" />
+          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="10" fill={lantern ? '#ffbe32' : '#22d3ee'} />
 
           {/* Optional Dynamic Storm Surge Zone */}
           {stormEventActive && (
@@ -128,7 +129,7 @@ export function Minimap({
       </div>
       <div className="mt-1 flex items-center justify-center gap-2 text-[9.5px] font-bold text-[#c2d4e6]">
         <span className="text-[#34d399]">● Sell</span>
-        <span className="text-[#22d3ee]">● Order</span>
+        <span style={{color:lantern ? '#ffbe32' : '#22d3ee'}}>● {lantern ? 'Lantern' : 'Order'}</span>
         <span className="text-[#93c5fd] group-hover:text-white transition-colors">{mapLabel}</span>
       </div>
     </button>

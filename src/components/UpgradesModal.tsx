@@ -71,7 +71,7 @@ export function UpgradesModal({
       aria-label="Upgrades"
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-[#f59e0b]/40 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
+        className="station w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-[#f59e0b]/40 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
         style={{ backgroundColor: '#1f1a14' }}
       >
         {/* Header */}
@@ -112,18 +112,19 @@ export function UpgradesModal({
         )}
 
         {/* 3 Focused Tabs */}
-        <div className="shrink-0 mt-3 grid grid-cols-3 gap-1.5 rounded-xl bg-[#14100c] p-1">
+        <div className="shop-tabs shrink-0 mt-3 grid grid-cols-3 gap-1.5 rounded-xl bg-[#071828] p-1">
           {TABS.map((t) => {
             const active = tab === t.id;
             return (
               <button
                 key={t.id}
+                aria-pressed={active}
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={`py-2 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
                   active
                     ? 'bg-[#f59e0b] text-[#1a140c]'
-                    : 'text-[#cbbba4] hover:text-white'
+                    : 'text-[#d3e4f2] hover:text-white'
                 }`}
               >
                 {t.label}
@@ -132,8 +133,8 @@ export function UpgradesModal({
           })}
         </div>
 
-        {/* Responsive Card Grid (Roblox-Simulator Style!) */}
-        <div className="flex-1 min-h-0 overflow-y-auto mt-3 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {/* Upgrade list */}
+        <div className="upgrade-list flex-1 min-h-0 overflow-y-auto mt-3 pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {items.map((def) => {
             const level = upgrades[def.id];
             const isMax = level >= def.maxLevel;
@@ -145,12 +146,12 @@ export function UpgradesModal({
             return (
               <div
                 key={def.id}
-                className="flex flex-col justify-between rounded-xl bg-[#2b231b] border border-white/10 p-3.5"
+                className="flex flex-col justify-between rounded-xl bg-[#19354b] border border-white/10 p-3.5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#18130e] flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#10283a] flex items-center justify-center shrink-0">
                         {renderIcon(tab)}
                       </div>
                       <div className="min-w-0">
@@ -163,7 +164,7 @@ export function UpgradesModal({
                       </div>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs text-[#cbbba4] leading-snug">{def.role}</p>
+                  <p className="mt-2 text-xs text-[#d3e4f2] leading-snug">{def.role}</p>
 
                   {/* Level Progress Bar */}
                   <div className="mt-2.5 h-2 rounded-full bg-black/40 overflow-hidden">
@@ -184,7 +185,7 @@ export function UpgradesModal({
                         ? 'bg-white/8 text-[#9f8f7a] cursor-default'
                         : affordable
                           ? 'bg-[#10b981] hover:bg-[#34d399] text-[#052e16] cursor-pointer shadow-[0_2px_0_#047857]'
-                          : 'bg-white/6 text-[#786b5c] cursor-not-allowed'
+                          : 'bg-white/6 text-[#dbedfc] cursor-not-allowed'
                     }`}
                   >
                     {isMax ? 'MAXED' : `Buy · $${cost.toLocaleString()}`}
@@ -205,7 +206,7 @@ export function UpgradesModal({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
+        <div className="station-footer shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
           <button
             type="button"
             onClick={onClose}

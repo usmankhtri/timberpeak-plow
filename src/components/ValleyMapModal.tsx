@@ -1,3 +1,5 @@
+import { circuit, type Run } from '../game/firstDrive';
+import { SNOW_CELL_SIZE } from '../game/types';
 import { useRef, useState } from 'react';
 import {
   Compass,
@@ -22,6 +24,8 @@ import {
 } from './mapSvgLayers';
 
 interface ValleyMapModalProps {
+  run: Run | null;
+  clearedRoads: () => Array<{x:number; z:number; width:number}>;
   playerX: number;
   playerZ: number;
   playerHeading: number;
@@ -55,6 +59,7 @@ function clampCenter(cx: number, cy: number, zoom: number): { x: number; y: numb
 }
 
 export function ValleyMapModal({
+  run, clearedRoads,
   playerX,
   playerZ,
   playerHeading,
@@ -75,6 +80,10 @@ export function ValleyMapModal({
   onClearWaypoint,
   onClose,
 }: ValleyMapModalProps) {
+  const [showCleared, setShowCleared] = useState(true);
+  const [roadPath] = useState(() => clearedRoads().map(row =>
+    'M' + toMap(row.x) + ' ' + toMap(row.z) + 'h' + scaleLen(row.width)
+  ).join(' '));
   const [zoom, setZoom] = useState(1);
   const [center, setCenter] = useState<{ x: number; y: number }>({
     x: MAP_SIZE / 2,
@@ -118,7 +127,6 @@ export function ValleyMapModal({
   };
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
     const delta = e.deltaY < 0 ? 0.3 : -0.3;
     applyZoom(zoom + delta);
   };
@@ -142,18 +150,14 @@ export function ValleyMapModal({
     if (Math.hypot(dx, dy) > 5) dragRef.current.moved = true;
     if (zoom <= 1.01 || !dragRef.current.moved) return;
 
-    const rect = e.currentTarget.getBoundingClientRect();
-    const worldPerPx = viewSize / Math.max(1, rect.width);
-    setCenter(
-      clampCenter(
-        dragRef.current.origCx - dx * worldPerPx,
-        dragRef.current.origCy - dy * worldPerPx,
-        zoom,
-      ),
-    );
+    const matrix = e.currentTarget.getScreenCTM()?.inverse();
+    if (!matrix) return;
+    const delta = new DOMPoint(dx, dy, 0, 0).matrixTransform(matrix);
+    setCenter(clampCenter(dragRef.current.origCx - delta.x, dragRef.current.origCy - delta.y, zoom));
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragRef.current.active) return;
     const wasMoved = dragRef.current.moved;
     dragRef.current.active = false;
     try {
@@ -163,9 +167,10 @@ export function ValleyMapModal({
     }
     if (wasMoved) return;
 
-    const rect = e.currentTarget.getBoundingClientRect();
-    const sx = vx + ((e.clientX - rect.left) / rect.width) * viewSize;
-    const sy = vy + ((e.clientY - rect.top) / rect.height) * viewSize;
+    const matrix = e.currentTarget.getScreenCTM()?.inverse();
+    if (!matrix) return;
+    const {x:sx,y:sy} = new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix);
+    if (sx < vx || sx > vx+viewSize || sy < vy || sy > vy+viewSize) return;
     const maxCoord = WORLD_PLAYABLE_RADIUS - 4;
     const wx = Math.max(-maxCoord, Math.min(maxCoord, toWorld(sx)));
     const wz = Math.max(-maxCoord, Math.min(maxCoord, toWorld(sy)));
@@ -181,7 +186,7 @@ export function ValleyMapModal({
       aria-label="Timberpeak Valley Map"
     >
       <div
-        className="w-full max-w-5xl max-h-[94vh] flex flex-col rounded-2xl border border-white/15 p-3 sm:p-4 text-[#f7f2e8] shadow-2xl overflow-hidden"
+        className="atlas w-full max-w-5xl max-h-[94vh] flex flex-col rounded-2xl border border-white/15 p-3 sm:p-4 text-[#f7f2e8] shadow-2xl overflow-hidden"
         style={{ backgroundColor: '#131d28' }}
       >
         {/* Top Bar */}
@@ -192,10 +197,10 @@ export function ValleyMapModal({
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#fdf8f0] leading-tight">
-                Timberpeak Valley GPS
+                Valley map
               </h2>
               <p className="text-[11px] sm:text-xs text-[#8fb0ce] truncate">
-                {districtName} · 192m × 192m · Click anywhere to drop a route pin
+                {districtName} · Tap a road to set a pin
               </p>
             </div>
           </div>
@@ -216,7 +221,7 @@ export function ValleyMapModal({
         </div>
 
         {/* Main Content: Large Map + Quick-Nav Sidebar */}
-        <div className="mt-3 flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
+        <div className="map-body mt-3 flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
           {/* Interactive Map Frame */}
           <div className="relative flex-1 min-h-[300px] sm:min-h-[420px] flex items-center justify-center rounded-xl bg-[#101924] border border-white/10 overflow-hidden">
             <svg
@@ -227,11 +232,13 @@ export function ValleyMapModal({
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
+              onPointerCancel={() => {dragRef.current.active = false;}}
               className={`w-full h-full max-h-[68vh] lg:max-h-full aspect-square select-none touch-none ${
                 zoom > 1.05 ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
               }`}
             >
               <ValleyTerrainLayers detailed />
+              {showCleared && roadPath && <path d={roadPath} stroke="#54f7bd" strokeWidth={scaleLen(SNOW_CELL_SIZE)} fill="none"/>}
 
               {/* District Labels */}
               {DISTRICT_LABELS.map((lm) => (
@@ -255,7 +262,7 @@ export function ValleyMapModal({
               ))}
 
               {/* Active Town Order Route Line */}
-              {activeOrderName && (
+              {!run && activeOrderName && (
                 <g pointerEvents="none">
                   <line
                     x1={px}
@@ -336,7 +343,7 @@ export function ValleyMapModal({
               })}
 
               {/* Station Pins */}
-              {QUICK_PINS.slice(0, 5).map((pin) => {
+              {QUICK_PINS.map((pin) => {
                 const sx = toMap(pin.x);
                 const sy = toMap(pin.z);
                 const r = (pin.id === 'sell' || pin.id === 'rebirth' ? 12 : 10) * markerScale;
@@ -394,6 +401,13 @@ export function ValleyMapModal({
                 </g>
               )}
 
+              {run && <g aria-label="Lantern route">
+                <polyline points={circuit.map(c => toMap(c.x)+','+toMap(c.z)).join(' ')} stroke="#ffb338" strokeWidth="3" fill="none" strokeDasharray="6 4"/>
+                {circuit.map((c,i) => <g key={c.name} transform={'translate('+toMap(c.x)+' '+toMap(c.z)+')'}>
+                  <circle r={i === run.lit ? 15 : 10} fill={i < run.lit ? '#52ffde' : '#ffbe32'} stroke="#081e35" strokeWidth="2"/>
+                  <text y="5" textAnchor="middle" fill="#081e35" fontSize="15" fontWeight="900">{i+1}</text>
+                </g>)}
+              </g>}
               {/* Live Player Plow + Heading Cone */}
               <g transform={`translate(${px}, ${pz}) rotate(${rotDeg})`} pointerEvents="none">
                 <polygon
@@ -468,7 +482,11 @@ export function ValleyMapModal({
 
           {/* Right Quick-Navigation Sidebar */}
           <div className="lg:w-[270px] shrink-0 flex flex-col gap-2.5 lg:overflow-y-auto">
-            {activeOrderName && (
+            {run && <b className="text-amber-300">Lantern Run · {circuit[run.lit]?.name ?? 'Complete'}</b>}
+            <button className="glass" aria-pressed={showCleared} onClick={() => setShowCleared(!showCleared)}>
+              <span className="text-emerald-300">━━</span> Cleared roads {showCleared ? 'on' : 'off'}
+            </button>
+            {!run && activeOrderName && (
               <div className="rounded-xl p-3 bg-[#083344]/60 border border-[#22d3ee]/40">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#67e8f9]">

@@ -63,7 +63,7 @@ export function SellModal({
       aria-label="Sell Station"
     >
       <div
-        className="w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl border border-[#34d399]/35 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
+        className="station w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl border border-[#34d399]/35 p-4 sm:p-5 text-[#f7f2e8] shadow-2xl overflow-hidden"
         style={{ backgroundColor: '#11221e' }}
       >
         {/* Header */}
@@ -200,7 +200,7 @@ export function SellModal({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
+        <div className="station-footer shrink-0 mt-3 pt-2.5 border-t border-white/10 flex justify-end">
           <button
             type="button"
             onClick={onClose}
