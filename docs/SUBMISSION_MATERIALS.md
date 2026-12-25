@@ -17,7 +17,7 @@ Clear the gold work zone against the clock or explore at your own pace. In free 
 ## Features grounded in the build
 
 - A replayable first drive, a weigh station with live quotes and rotating 3D truck previews.
-- Four rigs, 18 upgrade lines, four towers and rebirth progression.
+- Eight trucks, eight permanent kits, 18 regular upgrade lines including four towers, and five rebirth milestones for new trucks.
 - Four timed contracts and endless driving, daily quests, badges, town orders and Storm Surge events.
 - Deformable snow, pushable mounds, drift combos, weather-dependent grip and traffic.
 - Four cameras, a valley map with waypoints, three radio stations, graphics and accessibility settings.

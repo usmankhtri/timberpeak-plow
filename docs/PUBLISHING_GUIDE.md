@@ -38,7 +38,7 @@ For GameDistribution set `VITE_GD_GAME_ID` in the local process or an ignored `.
 
 Serve the selected folder over HTTP. For example, `npm run preview -- --outDir build/poki --host 127.0.0.1 --port 4181`. Use separate ports or fresh browser profiles to isolate storage and prevent a standalone service worker from intercepting portal tests. A local SDK-free fallback cannot prove that hosted integration works.
 
-Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the latest local set in `build/submissions-haul/`. Earlier submissions folders contain older builds.
+Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the latest local set in `build/submissions-fleet/`. Earlier submissions folders contain older builds.
 
 Each verified archive has index.html at the root and three relative assets. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
 

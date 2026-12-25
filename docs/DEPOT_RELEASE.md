@@ -14,6 +14,27 @@ Open http://localhost:3000/ with the development server running. On a fresh save
 
 The earlier lesson stopped before explaining upgrades. The new sequence uses real actions, contextual prompts, skip and replay, following [Apple’s game onboarding guidance](https://developer.apple.com/app-store/onboarding-for-games/). The shop and payout share the same price calculation, including player and contract multipliers. The turntable uses the playable truck builder and existing renderer. Repeated parts share geometry via [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html). The depot details require no extra downloaded textures. See the [Android graphics guide](https://developer.android.com/games/optimize/textures) for texture budget considerations.
 
+## Truck progression
+
+Shop shows every model immediately. A new purchase requires the listed rebirth, player level and cash together. An owned truck can always be equipped, including the Aurora on earlier saves. The Rebirth Shrine previews the next model. Rebirth resets cash, silo stock, storm level and regular upgrades, so budget for the truck after the reset.
+
+| Truck | Rebirth | Level | Price | Permanent kit | Effect | Kit price |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| Timberpeak Pickup | 0 | 1 | Free | Drop sides | +25% bag capacity | $450 |
+| Alpine Ranger 4×4 | 0 | 2 | $1,250 | Rally turbo | +35% boost | $750 |
+| Summit Titan 6×6 | 0 | 4 | $4,800 | Hydraulic wings | +16% blade width | $1,900 |
+| Aurora Glacier | 1 | 6 | $11,000 | Crystal separator | +25% snow value | $4,200 |
+| Forge Ironclad | 2 | 10 | $28,500 | Foundry hopper | +30% bag capacity | $10,500 |
+| Lynx Snowcat | 3 | 15 | $74,000 | Glacier cutters | +15% blade width | $26,000 |
+| Tempest RS | 4 | 21 | $190,000 | Twin afterburners | +10% speed | $65,000 |
+| Apex Sovereign | 5 | 28 | $490,000 | Royal refinery | +40% snow value | $175,000 |
+
+Equip a truck and reach one level above its purchase level to fit its kit in Shop or Upgrades. The same rebirth requirement applies. Kits affect only the equipped truck. Owned trucks and kits persist through rebirth and reload on this device. A progress backup includes them. Standalone cloud profiles sync summary stats only.
+
+The shop compares models with the current workshop levels and each truck's fitted kit. Snow value scales the snow sale price, including silo trades. Quest rewards and fixed delivery bonuses stay separate. Speed assumes an empty truck on a clear road without boost. Prices are initial balance choices. Test time to afford each tier with real players before adjusting the curve.
+
+The modeled [rescue winch and tracks](https://www.prinoth-snowgroomers.com/02_snow-grooming/Downloads/Prinoth_Bison_feel_the_difference_catalogue_printer_friendly.pdf) and [blade wings](https://westernplows.com/resource-articles/winged-plows-versus-v-plows/) draw on real equipment. These are original procedural models. The winch is decorative.
+
 ## Banner activation
 
 **The local default has no live inventory.** Host eligibility, account approval, privacy settings and ad fill are external. No private credentials belong in this repository.

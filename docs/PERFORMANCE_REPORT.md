@@ -7,15 +7,15 @@ The original production build came from a Git archive of `1b9ae3f`, using the sa
 | Output | Raw JS | Gzip JS |
 | --- | ---: | ---: |
 | Original single bundle | 1,772,271 | 490,334 |
-| Standalone loader and game | 1,180,037 | 324,411 |
-| Standalone account chunk | 602,662 | 179,242 |
-| Generic portal | 1,175,228 | 322,669 |
-| Poki | 1,175,745 | 322,889 |
-| CrazyGames Basic | 1,175,912 | 322,941 |
-| CrazyGames Full | 1,177,562 | 323,675 |
-| GamePix | 1,175,833 | 322,904 |
+| Standalone loader and game | 1,190,293 | 328,180 |
+| Standalone account chunk | 602,662 | 179,241 |
+| Generic portal | 1,185,476 | 326,417 |
+| Poki | 1,185,993 | 326,642 |
+| CrazyGames Basic | 1,186,160 | 326,691 |
+| CrazyGames Full | 1,187,810 | 327,442 |
+| GamePix | 1,186,081 | 326,652 |
 
-After the delivery update, generic portal compressed JS is about 34% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 503,653 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
+After the fleet update, generic portal compressed JS is about 33% smaller than the original. The loading screen and platform boot code load first. The application imports concurrently with SDK initialization. Standalone also imports account services after mounting. The three standalone chunks total 507,421 gzip bytes and are precached. Portal archives have HTML, CSS and two JS chunks. Vite's 500 kB chunk advisory remains.
 
 The idle title limits redraws to roughly 30 Hz or 4 Hz with reduced motion. Active driving keeps the existing adaptive renderer. Lantern meshes are created on the first run and reused. The illuminated road edges share an instanced mesh. Static SVG terrain is memoized and the map collects cleared road spans only when opened.
 

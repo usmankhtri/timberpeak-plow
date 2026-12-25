@@ -24,6 +24,7 @@ Scope covers the tracked project at `1b9ae3f`, including all game systems, UI, F
 
 | Problem | Changes and verification |
 | --- | --- |
+| High balances could bypass the Aurora rebirth lock. Rebirth 3 and 5 overrode the paint of every truck. | Require rank, rebirth and price for new purchases. Retain existing ownership and colors. Add a showroom and workshop path for each permanent kit. The same bodywork and stats are used on the road and in previews. |
 | The first sale used multiple steps and the scale could sell partial loads automatically. The old collection cutoff also left a gap below full capacity. | Keep collecting through the final fraction. At capacity show the quote and accept a single Sell action. Stop at the scale and pay once. Tested early crossing, double tap and three deliveries on a 45 m³ rig. |
 | Players had trouble finding their next action. The late-game melter could consume their progress toward a full load. | Guide a short collection, sale, upgrade and turn. Show four labeled shortcuts after the lesson. Protect full loads from melting and let drivers turn off their purchased melter. |
 | Daily rewards and badges were difficult to find. Timed contracts measured an entire valley and the heater bought while paused had no immediate effect. | Add the Driver Log, midnight refresh and a persistent three-load bonus cycle. Mark a local work area per timed contract, apply the heater immediately and account for leftover cargo at settlement. |
