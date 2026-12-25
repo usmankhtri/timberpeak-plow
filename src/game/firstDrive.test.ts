@@ -8,7 +8,9 @@ test('a lesson needs movement and collected snow before asking for a sale', () =
   assert.equal(coach('drive',0,0),'drive');
   assert.equal(coach('drive',3,1),'collect');
   assert.equal(coach('collect',12,0),'collect');
-  assert.equal(coach('collect',10,3),'sell');
+  assert.equal(coach('collect',10,3),'collect');
+  assert.equal(coach('collect',18,4.99),'collect');
+  assert.equal(coach('collect',19,5),'sell');
   assert.equal(coach('sell',12,0),'collect');
   assert.equal(coach('done',12,3),'done');
   assert.equal(coach(null,12,3),null);

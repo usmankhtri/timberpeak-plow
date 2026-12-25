@@ -65,7 +65,7 @@ async function run(browser, target) {
       localStorage.setItem(key, JSON.stringify({
         ...(target === 'career' ? {questDay:new Date().toISOString().slice(0,10),
           quests:[{id:'golden_hits',progress:3,claimed:false}],totalSnowCleared:140} : {}),
-        guideDone: target === 'banner' || target === 'career', cash: target === 'lesson' ? 0 : 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
+        guideDone: target !== 'lesson', cash: target === 'lesson' ? 0 : 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
       }));
     }
   }, { key, target });
@@ -157,25 +157,32 @@ async function run(browser, target) {
       await state('playing');
       assert.equal(await page.locator('#' + id).count(),0);
     } else if (lesson) {
-      await page.waitForSelector('[data-lesson=drive]');
-      await page.keyboard.down('w');
-      await page.getByText('Sell',{exact:true}).waitFor();
-      await page.keyboard.up('w');
-      await page.keyboard.press('Enter');
-      const sell = page.getByRole('button',{name:/Sell load/});
-      const dollars = Number((await sell.innerText()).split('$').pop().replace(/,/g,''));
-      assert.ok(dollars > 0);
-      await page.waitForSelector('[data-lesson-action]:focus');
-      await page.keyboard.press('Enter');
       const save = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)),key);
+      const sell = page.getByRole('button',{name:'Sell',exact:true});
+      await page.waitForSelector('[data-lesson=drive]');
+      assert.equal(await sell.count(),0);
+      await page.keyboard.down('w');
+      await page.waitForSelector('[data-lesson=collect]');
+      assert.equal(await sell.count(),0);
+      await sell.waitFor();
+      await page.keyboard.up('w');
+      const dollars = Number((await sell.innerText()).match(/\$([\d,]+)/)[1].replace(/,/g,''));
+      assert.ok(dollars > 145);
+      await sell.click();
+      await page.waitForSelector('[data-lesson=workshop]');
+      assert.equal(await sell.count(),0);
       assert.equal((await save()).cash,dollars);
-      await page.getByText('Visit workshop').click();
+      assert.equal((await save()).hauls,1);
+      await page.getByText('Upgrades',{exact:true}).click();
+      await page.getByText('Show current blade').click();
       await page.getByText('Preview wider blade').click();
-      await page.getByText('Show current blade').waitFor();
       await page.getByLabel('Rotate truck left').click();
+      assert.equal((await save()).upgrades.blade,0);
+      await page.getByText(/Fit blade/).click();
       await page.getByText('Practice steering').click();
       await page.waitForSelector('[data-lesson=steer]');
-      assert.equal((await save()).upgrades.blade,0);
+      assert.equal((await save()).upgrades.blade,1);
+      assert.equal((await save()).cash,dollars-145);
       assert.equal((await save()).guideDone,false);
       await page.keyboard.down('w');
       await page.keyboard.down('a');
@@ -184,6 +191,13 @@ async function run(browser, target) {
       await page.keyboard.up('w');
       await page.getByText('Drive',{exact:true}).click();
       assert.equal((await save()).guideDone,true);
+      for (const [shortcut,dialog] of [['Shop','Truck Shop'],['Rebirth','Rebirth Shrine'],['Upgrades','Upgrades']]) {
+        await page.getByText(shortcut,{exact:true}).click();
+        await page.getByLabel('Close '+dialog,{exact:true}).click();
+      }
+      await page.getByText('Quests',{exact:true}).click();
+      await page.getByRole('button',{name:/Daily quests/}).waitFor();
+      await page.getByText('Resume',{exact:true}).click();
       await page.reload();
       await page.getByText('Replay tutorial').click();
       await page.getByText('Start guided drive').click();

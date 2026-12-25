@@ -22,7 +22,7 @@ import { ValleyMapModal } from './components/ValleyMapModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
 const INITIAL_SNAPSHOT: HudSnapshot = {
-  phase: 'title', guideDone: false, lastPayout: 0, driveSeconds: 0, hopperQuote: 0, siloQuote: 0, lesson: null, run: null, lanternBest: 0,
+  phase: 'title', hauls: 0, haulBonus: 145, payoutVisible: false, guideDone: false, lastPayout: 0, driveSeconds: 0, hopperQuote: 0, siloQuote: 0, lesson: null, run: null, lanternBest: 0,
   cash: 0,
   lifetimeCash: 0,
   totalSnowCleared: 0,

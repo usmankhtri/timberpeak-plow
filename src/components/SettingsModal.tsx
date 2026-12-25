@@ -196,6 +196,7 @@ export function SettingsModal({
             {slider('steerSensitivity','Steering sensitivity')}
             {toggle('invertReverse','Invert reverse steering')}
             {toggle('autoUnstuck','Automatically free a stuck truck')}
+            {snap.melterUnlocked && toggle('autoMelt','Auto-melt loose snow for cash')}
           </>}
           {tab === 'Display' && <>
             {options('graphicsPreset','Graphics',PRESETS)}

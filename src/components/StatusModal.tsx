@@ -25,6 +25,11 @@ function DriverLog({snap:s, game}: DriveProps) {
       </button>)}
     </div>
     {view === 'Daily quests' ? <>
+      <article className="delivery-goal">
+        <Coins/><div><strong>Delivery {1+s.hauls%3} of 3 · +${s.haulBonus} next</strong>
+          <small>Sell full bags for bonuses. Every third delivery pays an extra $80.</small>
+        </div>
+      </article>
       <p role="status">{receipt || 'Daily reset at midnight UTC. Claim rewards before the reset.'}</p>
       {s.quests.map(q=>{
         const ready = q.progress>=q.target;
@@ -54,7 +59,7 @@ function DriverLog({snap:s, game}: DriveProps) {
 }
 
 export function PauseModal({ snap: s, game }: DriveProps) {
-  const [tab, setTab] = useState('Garage');
+  const [tab, setTab] = useState(game.startOnLog ? 'Driver log' : 'Garage');
   const touch = s.inputDevice === 'touch';
   const pad = s.inputDevice === 'gamepad';
   const rewards = s.quests.some(q => !q.claimed && q.progress >= q.target);
@@ -78,7 +83,7 @@ export function PauseModal({ snap: s, game }: DriveProps) {
             <div className="hub-grid">
               <button className="glass" onClick={() => game.openUpgrades()}><Wrench/>Upgrades</button>
               <button className="glass" onClick={() => game.openShop()}><Truck/>Trucks</button>
-              <button className="glass" onClick={() => game.openSell()}><Coins/>Sell & store</button>
+              <button className="glass" onClick={() => game.openSell()}><Coins/>Storage silo</button>
               <button className="glass" onClick={() => game.openContracts()}><ClipboardList/>Contracts</button>
               <button className="glass" onClick={() => game.openMap()}><Map/>Map</button>
               <button className="glass" onClick={() => game.openRebirth()}><Sparkles/>Rebirth</button>
@@ -117,9 +122,9 @@ export function PauseModal({ snap: s, game }: DriveProps) {
           {tab === 'Controls' && <>
             <h3>First drive</h3>
             <p>{touch ? 'Hold Gas and steer with your left thumb. Hold Brake to reverse.' : pad ? 'Use RT to drive, LT to reverse and the left stick to steer.' : 'Drive with WASD or arrow keys. Hold Space to drift or Shift to boost.'}</p>
-            <p>Drive through fresh snow with the blade down. Sell a load from the dashboard or slow on the green pad. Spend cash in Garage → Upgrades.</p>
-            <p>Reach a blue marker to add a tip to your next sale. For timed jobs, clear the dots in the gold zone. In Lantern Run, follow the rings in order.</p>
-            {!touch && !pad && <p>M map · C camera · Q blade angle · X height · E interact · P pause · U unstick</p>}
+            <p>Fill the bag, then choose Sell to teleport to the scale and get paid. The first full bag earns a $145 bonus. Regular deliveries earn $20, $40 and $80 in a repeating cycle.</p>
+            <p>Use Upgrades for parts, Shop for trucks and Rebirth for a permanent multiplier. Reach a blue marker for a tip. For timed jobs, clear the dots in the gold zone. In Lantern Run, follow the rings in order.</p>
+            {!touch && !pad && <p>Enter sell · B upgrades · G shop · K rebirth · J quests · M map · C camera · Q blade angle · X height · E interact · P pause · U unstick</p>}
             <button className="primary" onClick={() => game.startShift(true,false,'lesson')}>Restart with tutorial</button>
           </>}
         </section>

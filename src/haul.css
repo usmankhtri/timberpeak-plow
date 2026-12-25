@@ -1,0 +1,74 @@
+.garage-tools {
+  position:absolute;right:0;top:clamp(82px,13cqh,125px);display:grid;
+  grid-template-columns:repeat(2,clamp(74px,9.6cqh,94px));gap:12px;
+}
+.garage-tools button {
+  color:#fff;position:relative;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:3px;height:clamp(71px,9.2cqh,91px);
+  border-radius:19px;border:2px solid #eefbffe0;
+  font-size:clamp(13px,1.6cqh,16px);font-weight:900;line-height:1.1;
+  background:linear-gradient(165deg,var(--face),var(--base) 88%);
+  box-shadow:0 4px 0 var(--shadow),0 5px 0 2px #0c2038b0,0 8px 15px #061c3340,inset 0 3px 0 #ffffff38;
+  text-shadow:0 1px 3px var(--shadow);
+  transition:transform .13s,filter .13s;
+}
+.garage-tools button:hover,.sell-ride:hover {filter:brightness(1.1);transform:translateY(-1px)}
+.garage-tools button:active,.sell-ride:active {transform:translateY(3px)}
+.garage-tools button svg {width:49%;height:49%;stroke-width:2.45;filter:drop-shadow(0 2px 0 var(--shadow))}
+.tool-parts {--face:#ffab32;--base:#b94c05;--shadow:#763209}
+.tool-shop {--face:#26b2ea;--base:#1157b1;--shadow:#0a346c}
+.tool-rebirth {--face:#be83ff;--base:#6133bf;--shadow:#421773}
+.tool-daily {--face:#1ac49a;--base:#09615c;--shadow:#033f43}
+.tool-daily i {position:absolute;top:-6px;right:-5px;width:16px;height:16px;background:#ffc33b;border-radius:50%;border:2px solid #fff}
+.drive[data-lesson=workshop] .garage-tools {grid-template-columns:1fr;min-width:82px;right:6px}
+.drive[data-lesson=workshop] .tool-parts {outline:3px solid #fff;outline-offset:4px;box-shadow:0 0 0 10px #ffb331,0 0 25px 12px #ffbf5277}
+.drive[data-lesson=workshop] .tool-parts::before {content:"➜";position:absolute;right:116%;font-size:32px;color:#ffb331;text-shadow:0 2px 3px #1d3448,0 -1px #fff}
+.drive .instruments.bag {gap:15px;padding:9px 16px;border-radius:17px}
+.bag-meter {display:grid;gap:4px;min-width:104px}
+.bag-meter progress {display:block;accent-color:#58cffd;height:7px;width:100%;border-radius:99px;overflow:hidden}
+.bag-meter progress::-webkit-progress-bar {background:#46596b}
+.bag-meter progress::-webkit-progress-value {background:#67d8ff;border-radius:99px}
+.packed progress::-webkit-progress-value {background:#5effbd}
+.packed .bag-meter .load {color:#6fffcf}
+.haul-chain {display:grid;gap:2px;font-size:14px;color:#ffc453;text-align:center}
+.haul-chain span {display:flex;justify-content:center;gap:2px}
+.drive .sell-ride,.sale-ticket {
+  padding:8px 20px;display:flex;gap:12px;align-items:center;
+  border-radius:18px;font-weight:1000;font-size:22px;line-height:1.12;
+  color:#052f2e;background:linear-gradient(#a3ffe3,#38efae);
+  border:2px solid #fff;box-shadow:0 4px 0 #047668,0 6px 0 1px #072e3c9c,0 8px 21px #072e3c50;
+}
+.sell-ride small,.sale-ticket b {display:block;font-weight:700;font-size:13px}
+.sell-ride svg,.sale-ticket svg {width:31px;height:31px}
+.sale-ticket {font-size:14px;background:#062f38f5;color:#e3fff3;text-align:left;border-color:#70f9ca;box-shadow:0 3px 12px #04483440}
+.sale-ticket b {font-size:21px;color:#83ffd3}
+.drive[data-lesson=workshop] .drive-left,.drive[data-lesson=workshop] .drive-right,
+.drive[data-lesson=sell] .drive-left,.drive[data-lesson=sell] .drive-right {visibility:hidden}
+@media (prefers-reduced-motion:no-preference) {
+  .sell-ride,.sale-ticket {animation:haul-in .24s ease-out}
+  @keyframes haul-in {from {opacity:.2;transform:translateY(8px) scale(.93)}}
+}
+@container (max-height:550px) or (max-width:820px) {
+  .garage-tools {top:clamp(55px,17cqh,80px);grid-template-columns:repeat(2,clamp(58px,15.6cqh,70px));gap:9px 7px}
+  .garage-tools button {height:clamp(46px,14.4cqh,65px);font-size:clamp(11px,3cqh,13px);border-radius:13px;gap:2px;border-width:1.5px}
+  .drive .instruments.bag {padding:6px 10px;gap:9px;border-radius:13px}
+  .bag-meter {min-width:82px}
+  .haul-chain {font-size:12px}
+  .haul-chain svg {height:10px;width:10px}
+  .drive .sell-ride,.sale-ticket {font-size:17px;gap:8px;padding:5px 14px;border-radius:13px;margin-bottom:4px}
+  .sell-ride small {font-size:12px}
+  .sale-ticket {font-size:12px}
+  .sale-ticket b {font-size:16px}
+}
+@container (max-height:319px) {
+  .garage-tools {grid-template-columns:repeat(2,58px);top:42px}
+  .garage-tools button {height:44px}
+  .wallet small {display:none}
+  .drive .drift,.drive .boost {height:38px;bottom:calc(100% + 4px)}
+}
+@container (max-width:480px) {
+  .garage-tools {top:52px;grid-template-columns:repeat(2,56px)}
+  .drive .instruments.bag {gap:6px}
+  .drive .haul-chain {display:none}
+  .garage-tools button {height:46px;font-size:11px}
+}

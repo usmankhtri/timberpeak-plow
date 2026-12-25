@@ -173,7 +173,7 @@ export const UPGRADE_DEFS: ReadonlyArray<UpgradeDef> = [
     id: 'melter',
     tab: 'prestige',
     name: 'Onboard Auto-Melter',
-    role: 'LATE-GAME: unlocks slow onboard snow-to-cash melting',
+    role: 'Turns snow into cash. Switch off in Driving settings to fill bags faster.',
     maxLevel: 5,
     baseCost: 1850,
     costMult: 2.5,
@@ -309,6 +309,7 @@ export function createDefaultSettings(): GameSettings {
     sfxVolume: 0.85,
     steerSensitivity: 1.0,
     invertReverse: false,
+    autoMelt: true,
     autoUnstuck: true,
     fallingSnow: true,
     cameraShake: 0.8,
@@ -976,6 +977,7 @@ export function parseSave(raw: string): SaveData {
     xp: Math.min(100_000_000, numOr(parsed.xp, 0)),
     level: Math.max(1, numOr(parsed.level, 1)),
     bestScore: numOr(parsed.bestScore, 0),
+    hauls: Math.floor(amountOrZero(parsed.hauls)),
     guideDone: parsed.guideDone === true,
     lanternBest: typeof parsed.lanternBest === 'number' && Number.isFinite(parsed.lanternBest) &&
       parsed.lanternBest > 0 && parsed.lanternBest < Number.MAX_SAFE_INTEGER ? parsed.lanternBest : 0,
@@ -1024,6 +1026,7 @@ export function parseSave(raw: string): SaveData {
           ? Math.max(0.6, Math.min(1.5, ps.steerSensitivity))
           : defSet.steerSensitivity,
       invertReverse: Boolean(ps?.invertReverse),
+      autoMelt: ps?.autoMelt !== false,
       autoUnstuck: typeof ps?.autoUnstuck === 'boolean' ? ps.autoUnstuck : defSet.autoUnstuck,
       fallingSnow: typeof ps?.fallingSnow === 'boolean' ? ps.fallingSnow : defSet.fallingSnow,
       cameraShake: clampUnit(ps?.cameraShake, defSet.cameraShake),

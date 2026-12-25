@@ -62,9 +62,9 @@ export function TitleOverlay(p: TitleOverlayProps) {
         <h1>Your first drive</h1>
       </header>
       <ol>
-        <li><Snowflake/><div><b>Plow the road</b>Hold {gas} over fresh snow. Your blade collects it as you drive.</div></li>
-        <li><Coins/><div><b>Sell your load</b>Choose Sell, then Sell load at the weigh station to get paid.</div></li>
-        <li><Wrench/><div><b>Upgrade the truck</b>Save for a wider blade so each pass clears more snow.</div></li>
+        <li><Snowflake/><div><b>Plow the road</b>Hold {gas} to fill the 5 m³ training bag with fresh snow.</div></li>
+        <li><Coins/><div><b>Sell your load</b>When full, choose Sell to teleport to the scale and get paid.</div></li>
+        <li><Wrench/><div><b>Upgrade the truck</b>Fit a wider blade. Every third full delivery earns an $80 bonus.</div></li>
       </ol>
       <button autoFocus className="primary" onClick={p.onGuide}><Play size={18} fill="currentColor"/>Start guided drive</button>
     </div> : <div className="title-actions">

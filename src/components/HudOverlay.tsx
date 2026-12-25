@@ -1,11 +1,11 @@
 import { getContractDef } from '../game/contracts';
-import { getUpgradeCost } from '../game/rules';
+import { Award, RotateCw, ShoppingBag, PackageCheck, Star } from 'lucide-react';
 import { Check, Truck, Coins, Wrench, Navigation } from 'lucide-react';
 import { ArrowBigUp, ChevronLeft, ChevronRight, Map, Pause, Snowflake, Zap } from 'lucide-react';
 import type { SnowplowGameEngine } from '../game/engine';
 import type { HudSnapshot, InputState } from '../game/types';
 import { circuit, clock } from '../game/firstDrive';
-import { SELL_ZONE } from '../game/townLayout';
+
 import { Minimap } from './Minimap';
 
 export interface DriveProps { snap: HudSnapshot; game: SnowplowGameEngine }
@@ -17,14 +17,14 @@ function Objective({ snap: s, game }: DriveProps) {
   const throttle = touch ? 'Gas' : pad ? 'RT' : 'W or ↑';
   const distance = (point: {x: number; z: number}) => Math.round(Math.hypot(point.x - s.playerX, point.z - s.playerZ)) + ' m';
   if (lesson) {
-    const steer = touch ? 'tap ◀ or ▶' : pad ? 'move the left stick' : 'press A or D';
+    const steer = touch ? 'hold ◀ or ▶' : pad ? 'move the left stick' : 'press A or D';
     const steps = {
-      drive: [1, Truck, 'Start your truck', 'Hold '+throttle+' to drive along the green arrows.'],
-      collect: [2, Snowflake, 'Collect fresh snow', s.bladeHeight==='up' ? 'Lower your blade first.' : 'Keep driving. Your blade fills the truck automatically.'],
-      sell: [3, Coins, 'Turn snow into cash', (touch?'Tap Sell':pad?'Press A':'Press Enter')+' to open the weigh station.'],
-      workshop: [4, Wrench, 'First sale complete!', 'Visit the workshop to see what your cash can buy.'],
-      steer: [5, Navigation, 'Make a turn', 'Hold '+throttle+' and '+steer+' while moving.'],
-      done: [5, Check, 'Ready for the valley', 'Drive into the blue delivery marker, then sell snow to collect the tip.'],
+      drive: [1, Truck, 'First haul', 'Hold '+throttle+' to drive over the green arrows.'],
+      collect: [2, Snowflake, 'Fill your training bag', s.bladeHeight==='up' ? 'Choose Lower blade.' : 'Keep holding '+throttle+'. Plow '+(s.hopperCapacity-s.snowLoad)+' more m³.'],
+      sell: [3, Coins, 'Full bag!', (touch?'Tap Sell':pad?'Press A':'Press Enter or click Sell')+' to teleport to the scale and get paid.'],
+      workshop: [4, Wrench, 'Paid +$'+s.lastPayout, 'Open Upgrades to fit a wider blade.'],
+      steer: [5, Navigation, 'Leave the depot', 'Hold '+throttle+' and '+steer+' to turn.'],
+      done: [5, Check, 'First haul complete!', 'Next, fill your '+s.hopperCapacity+' m³ bag. Earn a $'+s.haulBonus+' bonus on delivery.'],
     } as const;
     const [step,Icon,title,instruction] = steps[lesson];
     return <div className="objective guide">
@@ -57,9 +57,9 @@ function Objective({ snap: s, game }: DriveProps) {
       </span>
     </div>;
   }
-  const full = s.snowLoad >= .8 * s.hopperCapacity;
+  const full = s.hopperQuote>0;
   return <div className="objective"><span>
-    {full ? <><b>Choose Sell or slow down</b>Green pad · {distance(SELL_ZONE)}</>
+    {full ? <><b>Bag full</b>{touch?'Tap Sell':pad?'Press A':'Sell · Enter'} to teleport and unload</>
       : s.waypoint ? <><b>Waypoint</b>{distance(s.waypoint)} away</>
       : s.stormEventActive ? <><b>Storm · {s.stormSeconds}s · ${s.stormEventReward}</b>Plow {s.stormEventName} · {s.stormEventPct}% / 72%</>
       : <><b>Reach the blue marker · +${s.activeOrderTip}</b>{s.activeOrderName} · {s.activeOrderDistM} m</>}
@@ -99,20 +99,11 @@ export function HudOverlay({snap, game}: DriveProps) {
   const light = snap.run && circuit[snap.run.lit];
   const area = !snap.freeRoam ? getContractDef(snap.activeContractId).area : undefined;
   const load = Math.floor(snap.snowLoad);
-  const canSell = load >= 1 && (!snap.lesson || snap.lesson === 'sell');
-  const target = getUpgradeCost('blade',0);
-  const saving = snap.freeRoam && !snap.run && !snap.lesson && snap.guideDone && !snap.upgrades.blade;
+  const canSell = snap.hopperQuote > 0;
   const hints = !!snap.lesson || !!snap.run;
-  const zoneActions = {
-    upgrade: ['Upgrade', () => game.openUpgrades()],
-    shop: ['Trucks', () => game.openShop()],
-    silo: ['Silo', () => game.openSell()],
-    rebirth: ['Rebirth', () => game.openRebirth()],
-    sell: null, none: null,
-  } as const;
-  const zone = zoneActions[snap.zonePrompt];
   const caption = snap.settings.audioSubtitles && snap.audioCaption;
   const notice = caption || (!hints && snap.toastText);
+  const shortcuts = !snap.run && (!snap.lesson || snap.lesson==='done' || snap.lesson==='workshop');
   const ready = snap.quests.some(q=>!q.claimed && q.progress>=q.target);
   return <div data-lesson={snap.lesson} className={'drive' + (snap.settings.tvSafeMargin ? ' safe' : '')}>
     <div className="drive-top">
@@ -123,7 +114,15 @@ export function HudOverlay({snap, game}: DriveProps) {
       <Objective snap={snap} game={game}/>
       <div className="wallet">${snap.cash.toLocaleString()}<small>{snap.run ? 'Lantern Run' : snap.freeRoam ? snap.clearedPct+'% clear' : 'Bank'}</small></div>
     </div>
-    {!hints && snap.floatingPopups.map(fp => <b key={fp.id} className="floating-gain"
+    {shortcuts && <nav className="garage-tools" aria-label="Truck shortcuts">
+      <button className="tool-parts" title="Upgrades (B)" onClick={()=>game.openUpgrades()}><Wrench/>Upgrades</button>
+      {snap.lesson!=='workshop' && <>
+        <button className="tool-shop" title="Truck shop (G)" onClick={()=>game.openShop()}><ShoppingBag/>Shop</button>
+        <button className="tool-rebirth" title="Rebirth (K)" onClick={()=>game.openRebirth()}><RotateCw/>Rebirth</button>
+        <button className="tool-daily" title="Quests and badges (J)" onClick={()=>game.openDriverLog()}><Award/>Quests{ready && <i/>}</button>
+      </>}
+    </nav>}
+    {!hints && !snap.payoutVisible && snap.floatingPopups.map(fp => <b key={fp.id} className="floating-gain"
       style={{left: fp.xPct + '%',top: fp.yPct + '%',color:fp.color}}>{fp.text}</b>)}
     {touch ? <TouchPads snap={snap} game={game}/> : <>
       {!snap.lesson && snap.settings.showMinimap && <div className="mini">
@@ -153,24 +152,27 @@ export function HudOverlay({snap, game}: DriveProps) {
       {snap.lesson && !touch && (snap.lesson==='drive' || snap.lesson==='steer') && <div className="key-hint">
         <kbd>{snap.inputDevice==='gamepad'?'RT':'W'}</kbd>{snap.lesson==='steer' && <b> + {snap.inputDevice==='gamepad'?'Left stick':'A / D'}</b>} Hold to drive
       </div>}
-      {snap.lesson==='workshop' && <button className="primary" onClick={()=>game.openUpgrades()}>Visit workshop</button>}
-      {saving && !zone && !notice && snap.bladeHeight!=='up' && <button className={snap.cash>=target?'primary':'readout'} onClick={()=>game.openUpgrades()}>
-        {snap.cash>=target?'Upgrade your blade':'Blade goal · $'+snap.cash+' / $'+target}
-      </button>}
-      {snap.bladeHeight === 'up' && !snap.run &&
-        <button className="primary" onClick={() => game.setBladeHeight('down')}>Lower blade</button>}
-      {snap.bladeHeight !== 'up' && (!hints && zone
-        ? <button className="primary" onClick={zone[1]}>{zone[0]}</button>
+      {canSell ? <button className="sell-ride" aria-label="Sell" onClick={e=>{
+        e.currentTarget.blur();
+        game.sellTruckHopper();
+      }}><Coins/><span>Sell · ${snap.hopperQuote.toLocaleString()}<small>Teleport to scale{touch?'':snap.inputDevice==='gamepad'?' · A':' · Enter'}</small></span></button>
+        : snap.payoutVisible && !snap.run ? <div className="sale-ticket" role="status"><PackageCheck/>
+          <span>{!snap.lesson && snap.hauls>0 && snap.hauls%3===0 ? 'Triple haul!' : 'Weigh station'}<b>+${snap.lastPayout.toLocaleString()} paid</b></span>
+        </div>
+        : snap.bladeHeight === 'up' && !snap.run ? <button className="primary" onClick={() => game.setBladeHeight('down')}>Lower blade</button>
+        : !hints && snap.zonePrompt==='silo' ? <button className="primary" onClick={()=>game.openSell()}>Storage silo</button>
         : notice ? <div className="readout">{notice}</div>
-        : !saving && !hints && snap.comboMultiplier > 1 ? <div className="readout">Combo ×{snap.comboMultiplier}</div> : null)}
-      <div className="instruments">
+        : !hints && snap.comboMultiplier > 1 ? <div className="readout">Combo ×{snap.comboMultiplier}</div> : null}
+      <div className={'instruments bag'+(canSell?' packed':'')}>
         <span aria-label={'Speed ' + snap.speedKmh + ' km/h'}>{snap.speedKmh} <small>km/h</small></span>
-        <span className="load"><Snowflake size={16}/>{load}/{snap.hopperCapacity}</span>
-        {canSell && <button aria-label="Sell" className={snap.lesson === 'sell' ? 'primary' : 'quick-sell'} onClick={e => {
-          e.currentTarget.blur();
-          if (snap.lesson==='sell') game.openSell();
-          else game.sellTruckHopper();
-        }}>Sell{!snap.lesson && <small> +${snap.hopperQuote}</small>}</button>}
+        {!snap.run && <div className="bag-meter">
+          <span className="load"><Snowflake size={14}/>{canSell?'Full': 'Bag'} {load}/{snap.hopperCapacity}</span>
+          <progress aria-label="Bag capacity" value={load} max={snap.hopperCapacity}/>
+        </div>}
+        {!hints && <div className="haul-chain" title="Three full loads earn increasing bonuses">
+          <span>+${snap.haulBonus}</span>
+          <span aria-label={(snap.hauls%3)+' of 3 deliveries'}>{[0,1,2].map(n=><Star key={n} size={12} fill={n<snap.hauls%3?'currentColor':'none'}/>)}</span>
+        </div>}
       </div>
     </div>
   </div>;

@@ -103,6 +103,7 @@ export interface GameSettings {
   sfxVolume: number; // 0..1
   steerSensitivity: number; // 0.6..1.5
   invertReverse: boolean;
+  autoMelt: boolean;
   autoUnstuck: boolean;
   fallingSnow: boolean;
   cameraShake: number; // 0..1
@@ -195,6 +196,7 @@ export interface MarketState {
 }
 
 export interface SaveData {
+  hauls?: number;
   guideDone?: boolean;
   lanternBest?: number;
   saveVersion: number;
@@ -243,6 +245,9 @@ export interface ShiftSummary {
 }
 
 export interface HudSnapshot {
+  hauls: number;
+  haulBonus: number;
+  payoutVisible: boolean;
   guideDone: boolean;
   driveSeconds: number;
   lastPayout: number;

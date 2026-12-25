@@ -1,3 +1,4 @@
+import { trainingBag } from './hauls';
 import { EAST_MAIN_X, NORTH_CROSS_Z, SOUTH_MAIN_Z, WEST_AVE_X } from './townLayout';
 
 export type Lesson = 'drive' | 'collect' | 'sell' | 'workshop' | 'steer' | 'done' | null;
@@ -5,8 +6,8 @@ export type Trip = 'normal' | 'lesson' | 'lantern';
 
 export function coach(step: Lesson, displacement: number, load: number): Lesson {
   if (step === 'drive' && displacement > 1.2) return 'collect';
-  if (step === 'collect' && load >= 1 && (displacement >= 8 || load >= 20)) return 'sell';
-  if (step === 'sell' && load < 1) return 'collect';
+  if (step === 'collect' && load >= trainingBag) return 'sell';
+  if (step === 'sell' && load < trainingBag) return 'collect';
   return step;
 }
 

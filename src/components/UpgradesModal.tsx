@@ -26,7 +26,7 @@ function getMaxBuyPreview(id: UpgradeId, cash: number, upgrades: UpgradeLevels):
 
 export function UpgradesModal({snap:s,game}:DriveProps) {
   const [tab,setTab] = useState('truck');
-  const [wider,setWider] = useState(false);
+  const [wider,setWider] = useState(s.lesson==='workshop' && s.upgrades.blade<5);
   const [bought,setBought] = useState(false);
   const learning = s.lesson === 'workshop';
   const quest = s.quests.find(q=>!q.claimed && q.progress>=q.target);
@@ -38,18 +38,19 @@ export function UpgradesModal({snap:s,game}:DriveProps) {
   return <Depot snap={s} game={game} title="Upgrades" wider={wider && !bought}
     subtitle={learning?'First drive  /  04':'Mountain workshop'}>
     {learning ? <div className="inventory guided-upgrade">
-      <small>04 / 05   ·   Workshop</small>
+      <small>04 / 05   ·   First haul +{dollars(s.lastPayout)}</small>
       <h3>{bought ? 'Blade fitted' : blade.name}</h3>
-      <p>{bought || maxed ? 'Your blade cuts a '+width(0)+' m path.' : 'Each pass clears '+width(0)+' m now. A wider blade clears '+width(1)+' m.'}</p>
+      <p>{bought || maxed ? 'Your blade cuts a '+width(0)+' m path. Try it on the road.' : 'Clear '+width(1)+' m instead of '+width(0)+' m with each pass.'}</p>
       {!bought && !maxed && <>
-        <button data-lesson-action className="secondary" aria-pressed={wider} onClick={()=>setWider(v=>!v)}>
+        <button className="secondary" aria-pressed={wider} onClick={()=>setWider(v=>!v)}>
           <MoveHorizontal/>{wider?'Show current blade':'Preview wider blade'}
         </button>
         {cost>s.cash ? <><Meter label="Blade savings" value={s.cash} max={cost}/>
-          <p>Earn {dollars(cost-s.cash)} more for the {dollars(cost)} blade. Find it in Menu → Upgrades.</p></>
-          : <button className="secondary" onClick={()=>{game.purchaseUpgrade('blade');setBought(true)}}>Buy · {dollars(cost)}</button>}
+          <p>Earn {dollars(cost-s.cash)} more for the {dollars(cost)} blade. Return to Upgrades when ready.</p></>
+          : <button data-lesson-action className="primary" onClick={()=>{game.purchaseUpgrade('blade');setBought(true)}}>Fit blade · {dollars(cost)}</button>}
       </>}
-      <button data-lesson-action className="primary" onClick={()=>game.practiceSteering()}>Practice steering <ArrowRight size={18}/></button>
+      <button data-lesson-action className={bought || maxed || cost>s.cash?'primary':'learn'} onClick={()=>game.practiceSteering()}>
+        {bought || maxed || cost>s.cash?'Practice steering':'Keep current blade'} <ArrowRight size={18}/></button>
     </div> : <>
       <nav>
         {([['truck','Truck',Gauge],['depot','Depot',Warehouse],['towers','Towers',RadioTower]] as const).map(([id,label,Icon]) =>
