@@ -12,8 +12,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+    // Anonymous Auth issues a browser-specific UID. Existing verified
+    // sessions keep their original UID and claim during migration.
+    function isDriver() {
+      return isSignedIn() && (
+        request.auth.token.firebase.sign_in_provider == 'anonymous'
+        || request.auth.token.get('email_verified', false) == true
+      );
+    }
+
+    function profileUses(uid, name) {
+      return getAfter(/databases/$(database)/documents/players/$(uid)).data.usernameLower == name;
+    }
+
+    function boardUses(uid, name) {
+      return getAfter(/databases/$(database)/documents/leaderboard/$(uid)).data.usernameLower == name;
     }
 
     function isValidId(id) {
@@ -110,30 +123,39 @@ service cloud.firestore {
     match /usernames/{usernameLower} {
       allow get: if isValidUsernameLower(usernameLower);
       allow list: if false;
-      allow create: if isVerified()
+      allow create: if isDriver()
         && isValidUsernameLower(usernameLower)
         && isValidUsernameClaim(incoming(), usernameLower)
+        && profileUses(request.auth.uid, usernameLower)
+        && boardUses(request.auth.uid, usernameLower)
         && !exists(/databases/$(database)/documents/usernames/$(usernameLower));
       allow update: if false;
-      allow delete: if isVerified()
+      allow delete: if isDriver()
         && isValidUsernameLower(usernameLower)
-        && existing().uid == request.auth.uid;
+        && existing().uid == request.auth.uid
+        && (!existsAfter(/databases/$(database)/documents/players/$(request.auth.uid))
+          || !profileUses(request.auth.uid, usernameLower))
+        && (!existsAfter(/databases/$(database)/documents/leaderboard/$(request.auth.uid))
+          || !boardUses(request.auth.uid, usernameLower));
     }
 
     // Owner-only private player profile & cloud save (zero PII stored)
     match /players/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && uid == request.auth.uid;
       allow list: if false;
-      allow create: if isVerified()
+      allow create: if isDriver()
         && isValidId(uid)
         && uid == request.auth.uid
         && isValidPlayerProfile(incoming(), uid)
         && incoming().createdAt == request.time
         && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
-      allow update: if isVerified()
+      allow update: if isDriver()
         && isValidId(uid)
         && uid == request.auth.uid
         && isValidPlayerProfile(incoming(), uid)
+        && (existing().usernameLower == incoming().usernameLower
+          || (!existsAfter(/databases/$(database)/documents/usernames/$(existing().usernameLower))
+            && boardUses(uid, incoming().usernameLower)))
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -142,29 +164,33 @@ service cloud.firestore {
           'bestScore', 'totalSnowCleared', 'updatedAt'
         ])
         && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
-      allow delete: if isVerified() && isValidId(uid) && uid == request.auth.uid;
+      allow delete: if isDriver() && isValidId(uid) && uid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/usernames/$(existing().usernameLower))
+        && !existsAfter(/databases/$(database)/documents/leaderboard/$(uid));
     }
 
     // Public zero-PII global leaderboard (only entries marked isPublic == true)
     match /leaderboard/{uid} {
       allow get: if isValidId(uid) && existing().isPublic == true;
       allow list: if existing().isPublic == true;
-      allow create: if isVerified()
+      allow create: if isDriver()
         && isValidId(uid)
         && uid == request.auth.uid
         && isValidLeaderboardEntry(incoming(), uid)
+        && profileUses(uid, incoming().usernameLower)
         && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
-      allow update: if isVerified()
+      allow update: if isDriver()
         && isValidId(uid)
         && uid == request.auth.uid
         && isValidLeaderboardEntry(incoming(), uid)
+        && profileUses(uid, incoming().usernameLower)
         && incoming().ownerId == existing().ownerId
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'username', 'usernameLower', 'rebirths', 'level',
           'bestScore', 'lifetimeCash', 'totalSnowCleared', 'updatedAt'
         ])
         && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid;
-      allow delete: if isVerified() && isValidId(uid) && uid == request.auth.uid;
+      allow delete: if isDriver() && isValidId(uid) && uid == request.auth.uid;
     }
   }
 }

@@ -40,6 +40,7 @@ for (const target of targets) {
   if (!standalone) assert.doesNotMatch(js, /securepubads|googletag|doubleclick\.net/i);
   if (standalone) {
     assert.ok(js.includes('firebase'));
+    assert.doesNotMatch(js, /Sign in with Google|Verified Google account required|demo-timberpeak/i);
     assert.match(html, /rel="canonical" href="https:\/\/timberpeak\.vercel\.app\/"/);
     const schema = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(schema['@type'], 'VideoGame');

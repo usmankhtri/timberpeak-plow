@@ -59,14 +59,14 @@ export function LeaderboardModal({currentUid,currentUsername,snap,onOpenAccount,
         {offline && <button className="text-action" onClick={retry}>Try again</button>}
         {board && board.rows.length>0 && <ol aria-label="Ranked drivers">{board.rows.map((row,i)=>
           <li key={row.uid} className={row.uid===currentUid?'mine':''}>
-            <span>{i+1}</span><b>{row.username}{row.uid===currentUid && ' · You'}</b>
+            <span>{i+1}</span><b title={row.username}>{row.username}{row.uid===currentUid && ' · You'}</b>
             <small>Lv {row.level}</small><strong>{metric(sort,row[sort])}</strong>
           </li>)}</ol>}
       </div>
       <footer>
         <div><span>{place>=0&&!board?.sample&&!board?.cached?'#'+(place+1)+' · ':''}{currentUsername||'Your stats'}</span>
         <b>{metric(sort,place>=0 ? board!.rows[place][sort] : snap[sort])}</b></div>
-        <button className="glass" onClick={onOpenAccount}><UserCircle2/>{!currentUid?'Sign In':currentUsername?'Profile':'Set name'}</button>
+        <button className="glass" onClick={onOpenAccount}><UserCircle2/>{currentUsername?'Profile':'Sign In'}</button>
       </footer>
     </section>
   </div>;

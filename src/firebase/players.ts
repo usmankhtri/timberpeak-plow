@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   limit,
   orderBy,
@@ -11,13 +12,10 @@ import {
   writeBatch,
   where,
 } from 'firebase/firestore';
-import { signInWithPopup, signOut } from 'firebase/auth';
-import { auth, db, googleProvider } from './config';
+import { signInAnonymously } from 'firebase/auth';
+import { auth, db } from './config';
+import { nameError, validateUsernameFormat } from './username';
 import { handleFirestoreError, OperationType } from './errors';
-
-export const USERNAME_MIN = 3;
-export const USERNAME_MAX = 16;
-export const USERNAME_REGEX = /^[a-zA-Z0-9_]+$/;
 
 export interface CloudPlayerProfile {
   ownerId: string;
@@ -43,31 +41,22 @@ export interface LeaderboardRow {
   totalSnowCleared: number;
 }
 
-export function validateUsernameFormat(raw: string): { ok: boolean; clean: string; lower: string; reason: string } {
-  const clean = raw.trim();
-  if (clean.length < USERNAME_MIN) {
-    return { ok: false, clean, lower: clean.toLowerCase(), reason: `At least ${USERNAME_MIN} characters.` };
-  }
-  if (clean.length > USERNAME_MAX) {
-    return { ok: false, clean, lower: clean.toLowerCase(), reason: `Max ${USERNAME_MAX} characters.` };
-  }
-  if (!USERNAME_REGEX.test(clean)) {
-    return { ok: false, clean, lower: clean.toLowerCase(), reason: 'Letters, numbers, and _ only.' };
-  }
-  return { ok: true, clean, lower: clean.toLowerCase(), reason: '' };
-}
-
 function clampNum(v: number, maxVal: number): number {
   if (!Number.isFinite(v) || v < 0) return 0;
   return Math.min(maxVal, Math.floor(v));
 }
 
-export async function signInPlayerWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
+// Switching to guest mode pauses uploads without destroying the only
+// credential for a username-only account.
+const guestKey='timberpeak.guest.'+auth.app.options.projectId;
+export function guestMode() {
+  try {return localStorage.getItem(guestKey)==='1'} catch {return false}
 }
-
-export async function signOutPlayer() {
-  return signOut(auth);
+export function setGuestMode(guest:boolean) {
+  try {
+    if(guest) localStorage.setItem(guestKey,'1');
+    else localStorage.removeItem(guestKey);
+  } catch { /* The current page can still play locally. */ }
 }
 
 export async function loadPlayerProfile(uid: string): Promise<CloudPlayerProfile | null> {
@@ -88,19 +77,6 @@ export async function loadPlayerProfile(uid: string): Promise<CloudPlayerProfile
   }
 }
 
-export async function isUsernameAvailable(raw: string, currentUid?: string | null): Promise<boolean> {
-  const check = validateUsernameFormat(raw);
-  if (!check.ok) return false;
-  try {
-    const snap = await getDoc(doc(db, 'usernames', check.lower));
-    if (!snap.exists()) return true;
-    const data = snap.data() as { uid?: string };
-    return Boolean(currentUid && data.uid === currentUid);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET);
-  }
-}
-
 export interface SyncProgressInput {
   cash: number;
   lifetimeCash: number;
@@ -115,15 +91,18 @@ export interface SyncProgressInput {
 export async function claimUsernameAndSyncProfile(
   rawUsername: string,
   progress: SyncProgressInput,
-): Promise<{ ok: boolean; error?: string; profile?: CloudPlayerProfile }> {
-  const user = auth.currentUser;
-  if (!user) return { ok: false, error: 'Please sign in first.' };
-  if (!user.emailVerified) return { ok: false, error: 'Verified Google account required.' };
-
-  const check = validateUsernameFormat(rawUsername);
-  if (!check.ok) return { ok: false, error: check.reason };
-
-  const uid = user.uid;
+  previousName = '',
+): Promise<{ ok:boolean; error?:string; profile?:CloudPlayerProfile }> {
+  const check=validateUsernameFormat(rawUsername);
+  if(!check.ok) return {ok:false,error:check.reason};
+  let uid:string;
+  try {
+    await auth.authStateReady();
+    const user=auth.currentUser ?? (await signInAnonymously(auth)).user;
+    uid=user.uid;
+  } catch(error) {
+    return {ok:false,error:nameError(error)};
+  }
   const safeCash = clampNum(progress.cash, 100000000000);
   const safeLife = clampNum(progress.lifetimeCash, 1000000000000);
   const safeReb = clampNum(progress.rebirths, 10000);
@@ -151,6 +130,11 @@ export async function claimUsernameAndSyncProfile(
       }
 
       const prevLower = playerSnap.exists() ? (playerSnap.data()?.usernameLower as string | undefined) : undefined;
+      // Opening a second tab or retrying a stale dialog must never silently
+      // release a different active name. Only an explicit edit can rename it.
+      if (prevLower && prevLower !== check.lower && previousName.toLowerCase() !== prevLower) {
+        throw new Error('PROFILE_CHANGED');
+      }
       if (prevLower && prevLower !== check.lower) {
         tx.delete(doc(db, 'usernames', prevLower));
       }
@@ -238,12 +222,23 @@ export async function claimUsernameAndSyncProfile(
       };
     });
 
+    if(auth.currentUser?.uid!==uid) return {ok:false,error:'Session changed. Reopen your profile.'};
+    setGuestMode(false);
     return { ok: true, profile: savedProfile };
   } catch (error) {
-    if (error instanceof Error && error.message === 'USERNAME_TAKEN') {
-      return { ok: false, error: 'That username is already taken. Try another!' };
+    const taken = { ok: false, error: 'That username is already taken. Try another!' };
+    if (error instanceof Error && error.message === 'USERNAME_TAKEN') return taken;
+    // Concurrent creates can fail the uniqueness rule before Firestore retries.
+    // Only report a duplicate when the server confirms a different owner.
+    const code = (error as {code?: string})?.code;
+    if (code && ['permission-denied', 'aborted', 'already-exists'].includes(code)) {
+      const claim = await getDocFromServer(doc(db, 'usernames', check.lower)).catch(() => null);
+      if (claim?.exists() && claim.data().uid !== uid) return taken;
     }
-    handleFirestoreError(error, OperationType.WRITE);
+    if(error instanceof Error && error.message==='PROFILE_CHANGED') {
+      return {ok:false,error:'This browser already has a driver. Enter that username to return.'};
+    }
+    return {ok:false,error:nameError(error)};
   }
 }
 
@@ -252,7 +247,7 @@ export async function pushCloudProgress(
   progress: SyncProgressInput,
 ): Promise<void> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
+  if (!user || guestMode()) return;
   const check = validateUsernameFormat(username);
   if (!check.ok) return;
 

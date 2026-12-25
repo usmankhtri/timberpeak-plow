@@ -61,7 +61,7 @@ import {
   midiToFreq,
   RADIO_STATIONS,
 } from './radio';
-import { validateUsernameFormat } from '../firebase/players';
+import { validateUsernameFormat, nameError } from '../firebase/username';
 import {
   createInitialWeather,
   pickNextWeather,
@@ -327,6 +327,17 @@ test('drift combo climbs and upgrade shop covers hopper and prestige upgrades', 
   assert.equal(win.victory, true);
   assert.equal(win.snowSold, 120);
   assert.equal(win.rebirths, 1);
+});
+
+test('username keys ignore spaces at the edges and case, and reject reserved IDs',()=>{
+  assert.equal(validateUsernameFormat(' SnowFox ').lower,validateUsernameFormat('sNOwfOX').lower);
+  assert.equal(validateUsernameFormat('__driver__').ok,false);
+  assert.equal(validateUsernameFormat('1234567890123456').ok,true);
+  assert.equal(validateUsernameFormat('12345678901234567').ok,false);
+  assert.equal(validateUsernameFormat('foo/bar').ok,false);
+  assert.match(nameError({code:'auth/network-request-failed'}),/connection/);
+  assert.match(nameError({code:'auth/too-many-requests'}),/attempts/);
+  assert.doesNotMatch(nameError(new Error('private')),/private/);
 });
 
 test('unique username validator enforces length and safe character rules', () => {

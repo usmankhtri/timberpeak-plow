@@ -80,7 +80,7 @@ export function TitleOverlay(p: TitleOverlayProps) {
       <button className="learn" onClick={() => setLearn(true)}><BookOpen size={18}/>{p.guideDone ? 'Replay tutorial' : 'How to play'}{p.inputDevice === 'gamepad' && '  /  A to drive'}</button>
     </div>}
     <nav className="title-nav" aria-label="Game options">
-      {p.accountsEnabled && <button className="glass" data-account onClick={p.onOpenAccount}><UserCircle2/><span className="truncate">{p.username || 'Sign In'}</span></button>}
+      {p.accountsEnabled && <button className="glass" data-account title={p.username || 'Sign In'} onClick={p.onOpenAccount}><UserCircle2/><span className="truncate">{p.username || 'Sign In'}</span></button>}
       {p.accountsEnabled && <button className="glass" data-board aria-label="Leaderboard" title="Leaderboard" onClick={p.onOpenLeaderboard}><Trophy/></button>}
       <FullscreenButton/>
       <button className="glass" aria-label="Settings" title="Settings" onClick={p.onOpenSettings}><Settings/></button>

@@ -162,9 +162,9 @@ function GameShell() {
         setUser(fbUser);
         usernameRef.current = '';
         setProfileName('');
-        if (!fbUser?.emailVerified) return;
+        if (!fbUser || api.guestMode()) return;
         const profile = await api.loadPlayerProfile(fbUser.uid).catch(() => null);
-        if (!disposed && profile && api.auth.currentUser?.uid === fbUser.uid) {
+        if (!disposed && profile && !api.guestMode() && !usernameRef.current && api.auth.currentUser?.uid === fbUser.uid) {
           usernameRef.current = profile.username;
           setProfileName(profile.username);
           engineRef.current?.applyCloudProgress(profile);
@@ -194,7 +194,7 @@ function GameShell() {
       (payload) => {
         const activeName = usernameRef.current;
         const api = cloudRef.current;
-        if (activeName && api?.auth.currentUser?.emailVerified) {
+        if (activeName && api?.auth.currentUser) {
           void api.pushCloudProgress(activeName, payload).catch(() => {
             // Non-fatal offline sync failure
           });
@@ -299,7 +299,7 @@ function GameShell() {
           level={snap.level}
           rebirths={snap.rebirths}
           rankTitle={snap.rankTitle}
-          username={user ? profileName || 'Profile' : ''}
+          username={profileName}
           inputDevice={snap.inputDevice}
           tvSafeMargin={snap.settings.tvSafeMargin}
           onStart={() => engineRef.current?.startShift(true)}
@@ -365,7 +365,7 @@ function GameShell() {
 
       {cloud && !snap.webglError && snap.phase === 'leaderboard' && (
         <cloud.LeaderboardModal
-          currentUid={user?.uid ?? null}
+          currentUid={profileName ? user?.uid ?? null : null}
           currentUsername={profileName}
           snap={snap}
           onOpenAccount={() => engineRef.current?.openAccount()}
@@ -377,7 +377,13 @@ function GameShell() {
         <cloud.AccountModal
           profileName={profileName}
           snap={snap}
-          user={user}
+          onGuest={()=>{
+            cloud.setGuestMode(true);
+            usernameRef.current='';
+            setProfileName('');
+            engineRef.current?.setUsername('');
+            engineRef.current?.closeOverlayModal();
+          }}
           onProfileSynced={(profile) => {
             if (cloud.auth.currentUser?.uid !== profile.ownerId) return;
             usernameRef.current = profile.username;

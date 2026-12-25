@@ -79,7 +79,17 @@ async function run(browser, target) {
     await page.waitForSelector('[data-start]');
     if (target === 'standalone') {
       await page.getByText('Sign In', { exact: true }).click();
-      await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
+      const field=page.getByRole('textbox',{name:'Username'});
+      await field.waitFor();
+      assert.equal(await page.getByText(/Google/i).count(),0);
+      await field.fill(' bad name ');
+      await field.press('Enter');
+      await page.getByText('Use letters, numbers and underscores only.').waitFor();
+      await field.fill('Valley_123');
+      await context.setOffline(true);
+      await field.press('Enter');
+      await page.getByText(/offline.*guest/).waitFor();
+      await context.setOffline(false);
       await page.getByText('Continue as guest').click();
       assert.ok(await page.locator('[data-account]').evaluate(b=>b===document.activeElement));
       await page.getByLabel('Leaderboard',{exact:true}).click();

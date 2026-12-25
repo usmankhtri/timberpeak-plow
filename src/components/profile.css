@@ -11,28 +11,25 @@
 .driver-card h2 {font-size:clamp(20px,3.5cqh,25px);font-weight:900;margin-right:auto;letter-spacing:-.03em}
 .driver-card button {min-height:44px;justify-content:center;border-radius:12px;font-weight:800;transition:background-color .15s}
 .driver-card button:disabled {opacity:.65;cursor:default}
-.driver-card header button,.driver-field button {background:#1b384f;min-width:44px}
+.driver-card header button {background:#1b384f;min-width:44px}
 .driver-card button svg {width:19px;height:19px}
-.driver-card header button:hover,.driver-field button:hover,.driver-card nav button:hover {background:#2c5167}
+.driver-card header button:hover,.driver-card nav button:hover {background:#2c5167}
 .driver-card .profile-scroll {overflow:auto;padding:var(--pad);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#55768f transparent;touch-action:pan-y}
 .driver-card p,.board-note {color:#bfdaea;font-size:14px;margin:14px 0 18px}
-.career-strip {display:flex;justify-content:space-around;text-align:center;gap:5px}
-.career-strip span {font-size:13px;color:#9ed2ea;flex:1}
-.career-strip span+span {border-left:1px solid #375467}
-.career-strip b {display:block;color:white;font-size:23px}
-.account-card .google-entry {color:#1f1f1f;background:white;border-radius:24px;width:100%;font:500 16px Arial,sans-serif;min-height:48px;border:1px solid #747775}
-.google-entry:hover {background:#edf4ff}
-.google-entry img {width:20px;height:auto}
-.account-card form {margin-top:14px}
-.account-card label {font-weight:700}
-.driver-field {margin-top:6px}
-.driver-field input {min-width:0;flex:1;background:#061423;border:1px solid #6591a7;border-radius:10px;height:46px;font-size:16px;padding:0 10px;user-select:text;touch-action:auto}
-.driver-field input:focus-visible {outline:2px solid #7beaff}
-.driver-field button {padding:0 15px}
+.account-card label {display:block;font-size:14px;font-weight:800}
+.driver-field {margin-top:7px;gap:9px;min-width:0;padding:0 14px;height:51px;background:#061625;border:1px solid #50738a;border-radius:13px;color:#95cfe4}
+.driver-field:focus-within {outline:2px solid #79daff;outline-offset:1px}
+.driver-field.invalid {border-color:#ffad92}
+.driver-field span {font-size:12px;color:#aac5da;white-space:nowrap}
+.driver-field svg {flex:none}
+.driver-field input {min-width:0;width:100%;flex:1;height:100%;font-size:17px;color:white;outline:none;box-shadow:none;user-select:text;touch-action:auto}
+.driver-field input::placeholder {color:#94aab9}
+.account-card .profile-scroll {padding-bottom:10px}
+.driver-card.account-card p {margin:10px 0 16px;font-size:13px}
 .account-card .primary,.driver-card .text-action {width:100%}
 .driver-card .text-action {color:#9ce8fa;margin-top:6px}
 .driver-card .text-action:hover {text-decoration:underline}
-.profile-status {color:#9ce8fa;text-align:center;font-size:14px}
+.profile-status {color:#a2c5dc;font-size:13px;min-height:20px;margin-top:8px;overflow-wrap:anywhere}
 .profile-status.err {color:#ffbaa6}
 .profile-status.ok {color:#81f7ca}
 .board-card {width:min(570px,100%)}
@@ -66,7 +63,11 @@
   .rankings strong {min-width:0}
   .account-card .profile-scroll {padding:10px 17px}
   .account-card .text-action {margin:0}
-  .career-strip b {font-size:19px}
+  .driver-field {height:46px;margin-top:4px}
+  .profile-status {margin-top:5px}
+  .driver-card.account-card p {margin:3px 0 9px;font-size:12px}
+  .account-card .profile-scroll {padding-bottom:3px}
+  .account-card .primary {min-height:44px}
 }
 @container (max-width:430px) {
   .rankings small {display:none}
