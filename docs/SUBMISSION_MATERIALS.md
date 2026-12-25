@@ -6,11 +6,11 @@
 
 **Long description**
 
-Start with a guided drive through Timberpeak Valley. Your pickup starts with the blade down. Hold the gas and cut a path through the village. Watch the hopper fill as tire tracks and snowbanks take shape behind you. Follow the green arrows, sell your first load and see how much farther a wider blade reaches. After the lesson, sell from the dashboard, slow down on the green pad or store snow in the silo for later.
+Hold the gas and cut your first path through Timberpeak Valley. Follow the green arrows until your training bag fills, then tap Sell to teleport to the weigh station. Spend the first delivery bonus on a wider blade and head back out. Every third full delivery earns an extra $80.
 
-Try Lantern Run at dusk. Follow the gold rings to light up a seven-stop circuit, then race your best time.
+Try Lantern Run at dusk. Follow the gold rings to light up a seven-stop circuit, then check your splits and race your best time.
 
-Choose a timed contract or explore at your own pace. A sudden storm can bury roads you just cleared. Switch to a closer camera, adjust your blade height and decide whether to chase a town order or go after a golden drift. Put your earnings toward a stronger truck, more storage or a depot tower.
+Clear the gold work zone against the clock or explore at your own pace. In free roam, a sudden storm can bury roads you just cleared. Switch to a closer camera, adjust your blade height and decide whether to chase a town order or go after a golden drift. Put your earnings toward a stronger truck, more storage or a depot tower.
 
 **Genre and tags** — Single-player driving simulation, arcade, snow, winter, trucks, upgrades, weather, time challenge, free roam, 3D.
 
@@ -35,7 +35,7 @@ Choose a timed contract or explore at your own pace. A sudden storm can bury roa
 | Map and pause | M and P or Escape | Back and Start |
 | Change station | N | D-pad left/right |
 
-V toggles sound. F toggles wipers. U frees a stuck truck, T returns to depot and R restarts the shift. B, G, K and O open upgrades, trucks, rebirth and settings. In the tutorial, press Enter to open the scale and confirm the quote on Sell load. After the lesson, Enter sells collected snow directly. On phones, turn the device sideways. Hold Gas with the right thumb and steer with the left. Hold Brake to reverse. Tap Sell and confirm Sell load during the tutorial. Subsequent dashboard sales are immediate. Pause to access Garage, Truck, Radio, Controls and Settings. Do not advertise full controller parity until tested on hardware.
+V toggles sound. F toggles wipers. U frees a stuck truck, T returns to depot and R restarts the shift. B, G, K, J and O open upgrades, trucks, rebirth, quests and settings. With a full bag, press Enter to teleport to the scale and sell in one step. On phones, turn the device sideways. Hold Gas with the right thumb and steer with the left. Hold Brake to reverse. Tap Sell when the bag fills to teleport and collect payment. Pause to access Garage, Truck, Radio, Controls and Settings. Do not advertise full controller parity until tested on hardware.
 
 ## Technical and listing notes
 

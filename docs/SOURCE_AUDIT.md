@@ -20,6 +20,15 @@ Scope covers the tracked project at `1b9ae3f`, including all game systems, UI, F
 | Medium | Software rendering waited another 80 ms after every GPU fence. Baseline Auto used cores and width only. | Shorten post-fence wait, retain GPU backpressure and add reversible high-DPR Auto adjustment. Physical low-end performance remains unmeasured. |
 | Low | Vite warned about ignored esbuild options and future native config loading. Canonical and og:url required inline JS, social images used relative paths. | Use Oxc minification, import.meta.dirname and fixed standalone Vercel metadata with a verified 512×512 icon and VideoGame JSON-LD. The large chunk warning remains. |
 
+## Gameplay review after the first playtests
+
+| Problem | Changes and verification |
+| --- | --- |
+| The first sale used multiple steps and the scale could sell partial loads automatically. The old collection cutoff also left a gap below full capacity. | Keep collecting through the final fraction. At capacity show the quote and accept a single Sell action. Stop at the scale and pay once. Tested early crossing, double tap and three deliveries on a 45 m³ rig. |
+| Players had trouble finding their next action. The late-game melter could consume their progress toward a full load. | Guide a short collection, sale, upgrade and turn. Show four labeled shortcuts after the lesson. Protect full loads from melting and let drivers turn off their purchased melter. |
+| Daily rewards and badges were difficult to find. Timed contracts measured an entire valley and the heater bought while paused had no immediate effect. | Add the Driver Log, midnight refresh and a persistent three-load bonus cycle. Mark a local work area per timed contract, apply the heater immediately and account for leftover cargo at settlement. |
+| Finishing a Lantern Run provided little feedback. | Freeze driving at the last ring. Show split times, the record comparison and retry. Keep the sale teleport out of the race. |
+
 ## System review and open risks
 
 - **Rendering and memory.** `world.ts`, `models.ts`, `textures.ts`, `headlightFX.ts` and `snowShader.ts` generate the environment, materials, lighting and snow in code. Shader injection relies on Three.js include names. Recheck shader compile and color after upgrades. The CPU snow grid, road masks, pooled banks, instanced tracks, point flakes and procedural radio avoid downloadable asset packs. Static PNGs match their declared dimensions. No missing build reference was detected.

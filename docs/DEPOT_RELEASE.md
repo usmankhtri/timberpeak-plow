@@ -5,10 +5,12 @@ Open http://localhost:3000/ with the development server running. On a fresh save
 ## Test the experience
 
 1. Hold W, the up arrow, RT or the right Gas pedal. Green arrows lead across fresh snow toward the scale.
-2. Watch the truck fill. Choose Sell or keep driving into the scale. Confirm the price on Sell load. Check that the amount earned matches the quote.
-3. Visit the workshop. Compare the current and wider blade on the turntable. Rotate the truck, check the remaining price and try Practice steering.
-4. Hold the accelerator and steer until the truck turns. On phones use both thumbs. Choose Drive and follow the delivery marker. The first blade goal remains visible until purchased.
-5. Open Pause → Garage for the silo, trucks, upgrades and contracts. Inspect a truck and rotate it. Try a purchase on a disposable save. Confirm the equipped rig after reload.
+2. Fill the 5 m³ training bag. Check that Sell appears only once the bag is full. Choose Sell or press Enter once. The truck should stop on the scale, the bag should empty, and the quoted amount should appear in the bank. Driving across the scale alone does nothing.
+3. Choose the highlighted Upgrades button. Compare the current and wider blade on the turntable, rotate the truck and fit the blade. The first delivery includes $145 to cover it. On a replay, the training bag pays for the snow without advancing the bonus cycle.
+4. Choose Practice steering. Hold the accelerator and steer until the truck turns. On phones use both thumbs. Choose Drive, then follow the blue order marker. The starter truck now holds 45 m³.
+5. Try Upgrades (B), Shop (G), Rebirth (K) and Quests (J). Check the delivery reward in the Driver Log. The second and third loads earn an extra $40 and $80. The cycle then repeats at $20, $40 and $80. Check that progress survives a reload.
+6. Use Pause → Garage for the storage silo and contracts. Store a partial load and check the market price. Once you own an auto-melter, toggle it in Settings → Driving to choose between melting snow and filling bags faster.
+7. In a timed job, clear the dots inside the gold circle. Check that the end-of-shift payment covers remaining cargo. In Lantern Run, check all seven splits on the results screen and retry to race your best time.
 
 The earlier lesson stopped before explaining upgrades. The new sequence uses real actions, contextual prompts, skip and replay, following [Apple’s game onboarding guidance](https://developer.apple.com/app-store/onboarding-for-games/). The shop and payout share the same price calculation, including player and contract multipliers. The turntable uses the playable truck builder and existing renderer. Repeated parts share geometry via [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html). The depot details require no extra downloaded textures. See the [Android graphics guide](https://developer.android.com/games/optimize/textures) for texture budget considerations.
 
