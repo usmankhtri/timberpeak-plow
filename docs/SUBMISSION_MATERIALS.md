@@ -45,7 +45,15 @@ Use optional username sign-in on the same browser, cloud statistics, global rank
 
 ## Capture brief
 
-No promotional artwork or footage is supplied here. Capture actual gameplay with no private account details, debug tools or third-party overlays. Aim for clean 1920×1080 source frames and verify the dashboard's current crop, size and motion requirements before exporting.
+Keep large media in the private submission kit. Use the current logo, text-free tile, title covers, six screenshots and silent gameplay clips. The repository contains a [compact banner](images/timberpeak-plow.jpg) and [touch screenshot](../public/install-touch.jpg) for reference. The kit lives outside Git.
+
+| Site | Artwork | Footage |
+| --- | --- | --- |
+| [CrazyGames](https://docs.crazygames.com/requirements/game-covers/) | 1920×1080 landscape, 800×1200 portrait and 800×800 square | Silent 16:9 and 2:3 gameplay previews, each 15–20 seconds and below 50 MB |
+| [Poki](https://developers.poki.com/guide/game-thumbnail) | Text-free 1080×1080 tile | [Animated thumbnail](https://developers.poki.com/guide/your-game-page) at 1080×1080, 60 fps, 5.4 seconds |
+| [itch.io](https://itch.io/docs/creators/html5) | 630×500 cover plus gameplay screenshots | Preview the responsive draft before release |
+
+When refreshing the kit, use an isolated save and keep personal account details, development tools and third-party overlays out of frame.
 
 1. Show a three-quarter view of the pickup carving a fresh lane with both shoulders visible.
 2. Capture the truck approaching the green pad with a nearly full hopper.

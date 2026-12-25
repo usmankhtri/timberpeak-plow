@@ -1,0 +1,18 @@
+name: Gameplay suggestion
+description: Suggest an improvement to driving, controls, accessibility or progression.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: experience
+    attributes:
+      label: Which part of the game could be better?
+      description: Describe a moment during a drive or in a menu.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change?
+      description: Explain what a player would see or do differently.
+    validations:
+      required: true

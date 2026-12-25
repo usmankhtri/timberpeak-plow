@@ -27,7 +27,7 @@ Environment used Windows, Node 24.20, Bun 1.5.0, installed Chrome in headless mo
 | Truck progression | Pass in Chrome | At level 30 and rebirth 4, $2 million could not bypass the Apex lock. Bought Tempest and its kit, confirmed rebirth 5 and reloaded. Cash reset, ownership and the kit persisted, and Apex showed the remaining price. Also rotated and equipped the flagship on emulated touch screens. |
 | Career | Pass in Chrome | Checked one-time quest payout, rig purchase, heater time increase during a job, map zoom, reduced motion and save restoration. |
 | Controlled iframe lifecycle | Pass with SDK doubles | 640×360 Poki init → ready → play → stop → break → play with rejected break and zero master gain during interruption. 640×480 GamePix 0/25/52/78/100, ready, one start, host pause/mute and restore. CrazyGames settings mute, restore and Data write. GameDistribution first-play request and pause/start with offline ID. No ad content shown. |
-| Standalone offline | Pass locally | Service worker installed on localhost. Reloaded title with network offline and confirmed a controlling worker. No live deployment tested. |
+| Standalone offline | Pass in Chrome | Checked manifest icon and screenshot dimensions, simulated an install prompt across a menu change and dismissed it. Verified a controlling service worker, offline reload and launches of Free Drive and Powder Rush. Native installation and OS-level updates still need real device checks. |
 
 The browser suite asserts visible controls and state, with network interception and fresh test contexts. It does not substitute for watching the game, listening to physical speakers or interacting with real SDK environments. The timed, iframe and profiling runs used additional temporary instrumentation. See [performance methodology](PERFORMANCE_REPORT.md).
 
@@ -38,6 +38,7 @@ Build first. Supply playwright-core from a separate QA installation and Chrome o
 ```powershell
 npm install --prefix "$env:TEMP/timberpeak-qa" playwright-core --no-audit --no-fund
 $env:NODE_PATH = "$env:TEMP/timberpeak-qa/node_modules"
+node scripts/pwa-smoke.cjs
 node scripts/smoke.cjs embedded rush fleet lesson career banner portal gamepix poki standalone crazygames crazygames-full
 ```
 

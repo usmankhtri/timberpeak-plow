@@ -1,0 +1,45 @@
+name: Game bug
+description: Report a gameplay, visual, performance or accessibility problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security or privacy issue, use [the private reporting instructions](https://github.com/usmankhtri/timberpeak-plow/blob/main/SECURITY.md).
+        Leave out player names, save codes and credentials.
+  - type: input
+    id: platform
+    attributes:
+      label: Device, browser and game site
+      placeholder: "Android phone, Chrome, timberpeak.vercel.app, landscape"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      options:
+        - Launch, installation or title screen
+        - First drive
+        - Free drive
+        - Timed Shift
+        - Powder Rush
+        - Shop or upgrades
+        - Settings, saves or leaderboard
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps from launch
+      description: Include the controls you used and whether this repeats.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+      description: For a layout bug, include orientation and an optional screenshot with personal details removed.
+    validations:
+      required: true

@@ -12,6 +12,9 @@ foreach ($target in $targets) {
   $hashes = @{}
   $zip = [IO.Compression.ZipFile]::Open($archive, 'Create')
   try {
+    $notice = (Resolve-Path -LiteralPath 'public/game-notices.txt').Path
+    $hashes['game-notices.txt'] = (Get-FileHash -LiteralPath $notice -Algorithm SHA256).Hash
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$notice,'game-notices.txt')
     foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File) {
       $name = $file.FullName.Substring($root.Length + 1).Replace('\','/')
       if ($name -cnotmatch '^(index\.html|assets/[^/]+\.(js|css))$') { throw "Unexpected portal file $name" }

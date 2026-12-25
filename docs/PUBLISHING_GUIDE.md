@@ -50,13 +50,19 @@ The audit currently reports three moderate build-tool advisories. See [source fi
 
 For GameDistribution set `VITE_GD_GAME_ID` in the local process or an ignored `.env.gamedistribution.local` to the **public game hash** assigned in the dashboard. VITE-prefixed values are public. Never supply account tokens, private keys or server credentials. Run `npm run build:gamedistribution` followed by `node scripts/verify-builds.mjs gamedistribution`. No real ID was supplied. An isolated test used `--outDir build/qa-gd` with a nonproduction value and all external requests intercepted. Never upload that directory.
 
+## Installed game
+
+The live site supplies regular and [maskable icons](https://web.dev/articles/maskable-icon), an Apple touch icon, two [installation screenshots](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/screenshots) and [launcher shortcuts](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/shortcuts). The browser decides which features to show. Keep the maskable truck inside the center safe circle. Keep screenshots and social cards out of the offline precache.
+
+After building the standalone game, run `node scripts/pwa-smoke.cjs` with Chrome and playwright-core available. The test verifies image dimensions, uses a simulated install offer, reloads offline and opens both shortcuts. Check installation, updates and icon crops on real devices before a store release. Never clear a player's site data to test an update.
+
 ## Preview and package
 
 Serve the selected folder over HTTP. For example, `npm run preview -- --outDir build/poki --host 127.0.0.1 --port 4181`. Use separate ports or fresh browser profiles to isolate storage and prevent a standalone service worker from intercepting portal tests. A local SDK-free fallback cannot prove that hosted integration works.
 
-Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the latest local set in `build/submissions-rush/`. Earlier submissions folders contain older builds.
+Run `./scripts/package.ps1` in PowerShell after the builds. It rechecks asset references, refuses unexpected files, packages the five ID-free candidates into a fresh directory under build and checks the decompressed files against the originals with SHA-256. Use the directory printed by the packaging command.
 
-Each verified archive has index.html at the root and three relative assets. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
+Each verified archive has index.html at the root, three relative assets and the shared third-party notices. Open the ZIP before submission and verify the names and case. Never upload the whole build tree, source directory, environment files, QA fixtures or standalone dist to a portal. Artifacts are ignored in Git and must be rebuilt after checkout.
 
 ## Advertising
 
