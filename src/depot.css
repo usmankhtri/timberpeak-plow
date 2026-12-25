@@ -120,3 +120,45 @@
 }
 
 #timberpeak-menu-banner:not(:empty) {pointer-events:auto!important}
+
+.counter .fleet-picker {align-items:stretch;gap:5px}
+.fleet-picker>div {display:flex;gap:5px;flex:1;overflow-x:auto;position:relative;scrollbar-width:none;overscroll-behavior:contain;container-type:inline-size}
+.fleet-picker>button {max-width:44px;min-width:40px}
+.fleet-picker>div>button {flex:1 0 calc(25% - 3.75px);flex-direction:column;gap:2px;padding:9px 2px}
+.fleet-picker>div>button small {font-size:11px;color:inherit;text-transform:none;letter-spacing:0;opacity:.87}
+.counter .fleet-picker button svg {display:block}
+.fleet-info {flex:1}
+.rig-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 15px}
+.rig-stats>div {background:#122f47;padding:10px 13px;border-radius:11px;color:#b5cfe5;font-weight:bold}
+.rig-stats b {color:white;display:block;font-size:1.2em}
+.rig-stats>div {position:relative}
+@container (min-width:950px) and (min-height:531px) {
+  .rig-stats em {position:absolute;right:12px;top:11px}
+}
+.fleet-rank {display:none}
+.rig-stats em {font-size:.9em;font-style:normal}
+.rig-stats .better {color:#69f0bf}
+.rig-stats .lower {color:#ffab8b}
+.rig-action {padding:12px 20px 17px;border-top:1px solid #ffffff20;background:#122c40}
+.rig-action .primary:not(:disabled),.shop .truck-kit .primary:not(:disabled) {background:var(--accent);box-shadow:0 3px #207fac}
+.rig-action button:disabled {color:#dae9f5}
+.inventory .truck-kit,.inventory .rebirth-truck {border-color:#bc92ff65;background:linear-gradient(120deg,#332652,#142943)}
+.truck-kit h4,.kit-summary h4 {margin:2px 0}
+@container (max-height:530px) or (max-width:780px) {
+  .counter .fleet-picker {gap:3px}
+  .fleet-picker>div>button {padding:4px 1px;flex-basis:calc(33.333% - 3.334px)}
+  .fleet-picker>button {min-width:37px}
+  .fleet-rank {display:inline}
+  .fleet-info>small {font-size:10px;letter-spacing:.02em}
+  .rig-action {padding:6px 9px 8px}
+  .rig-stats {gap:4px;margin:6px 0 8px}
+  .rig-stats>div {padding:5px 8px;font-size:12px}
+  .rig-stats b {display:inline-block;margin:0 5px;font-size:13px}
+}
+
+@container (max-width:308px) {
+  .fleet-picker>div>button {flex-basis:calc(33.333% - 3.334px);font-size:12px}
+}
+@container (max-width:214px) {
+  .fleet-picker>div>button {flex-basis:calc(50% - 2.5px)}
+}

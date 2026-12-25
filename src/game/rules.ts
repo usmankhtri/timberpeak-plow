@@ -366,6 +366,7 @@ export function createDefaultSave(): SaveData {
     username: '',
     settings: createDefaultSettings(),
     unlockedRigs: ['pickup'],
+    fittedKits: [],
     activeRig: 'pickup',
     activeContractId: 'village_rush',
     completedContracts: [],
@@ -441,12 +442,13 @@ export function computePlowStats(
   upgrades: UpgradeLevels,
   rebirths = 0,
   activeRig: RigId = 'pickup',
+  fittedKits: readonly RigId[] = [],
 ): PlowStats {
   const rebirthMult = getRebirthMultiplier(rebirths);
   const charterMult = 1 + (upgrades.taxbreak ?? 0) * 0.2;
   const thermalMult = 1 + (upgrades.tower_thermal ?? 0) * 0.18;
   const compressorMult = 1 + (upgrades.compressor ?? 0) * 0.18;
-  const rig = getRigDef(activeRig);
+  const rig = getRigDef(activeRig, fittedKits);
   const melterLvl = upgrades.melter ?? 0;
   return {
     bladeHalfWidth: (1.36 + upgrades.blade * 0.42) * rig.bladeScaleX,
@@ -456,7 +458,9 @@ export function computePlowStats(
     normalGrip: (5.8 + upgrades.tires * 0.65) * rig.gripMult,
     driftGrip: Math.max(1.1, 1.95 - upgrades.tires * 0.14),
     comboGainMult: 0.9 + upgrades.tires * 0.2,
-    hopperCapacity: Math.round((45 + upgrades.hopper * 34) * rig.hopperMult),
+    // Round half-unit capacities consistently even when a multiplier such as
+    // 2.3 puts the binary product a fraction below the midpoint.
+    hopperCapacity: Math.round((45 + upgrades.hopper * 34) * rig.hopperMult + 1e-9),
     saltRadius: upgrades.salt > 0 ? 1.15 + upgrades.salt * 0.46 : 0,
     // ZERO free auto-melter! Strictly requires purchasing the late-game Auto-Melter upgrade.
     melterRatePerSec: melterLvl > 0 ? (0.6 + melterLvl * 0.9) * rig.melterMult : 0,
@@ -471,7 +475,7 @@ export function computePlowStats(
     globalCashMult: rebirthMult * charterMult,
     iceGripBonus: (upgrades.chains ?? 0) * 0.14,
     snowDragReduction: Math.min(0.75, (upgrades.hydraulics ?? 0) * 0.15),
-    snowValueMult: compressorMult * thermalMult,
+    snowValueMult: compressorMult * thermalMult * rig.valueMult,
     towerSaltPower: (upgrades.tower_salt ?? 0) * 0.85,
     towerGoldenBonusMult: 1 + (upgrades.tower_radar ?? 0) * 0.35,
     siloPassivePerMin: (upgrades.tower_silo ?? 0) * 6 * rebirthMult * charterMult,
@@ -1057,6 +1061,7 @@ export function parseSave(raw: string): SaveData {
       taxbreak: clampLvl(parsed.upgrades?.taxbreak),
     },
     unlockedRigs,
+    fittedKits: unlockedRigs.filter(id => Array.isArray(parsed.fittedKits) && parsed.fittedKits.includes(id)),
     activeRig: sanitizeActiveRig(parsed.activeRig, unlockedRigs),
     activeContractId: getContractDef(parsed.activeContractId ?? '').id,
     completedContracts: Array.isArray(parsed.completedContracts)

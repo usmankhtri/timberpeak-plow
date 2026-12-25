@@ -94,7 +94,7 @@ import {
   stepWeather,
   WEATHER_PROFILES,
 } from './weather';
-import { canUnlockRig, getRigDef } from './fleet';
+import { canFitKit, canUnlockRig, FLEET_RIGS, getRigDef } from './fleet';
 import { refreshDailyQuests, computeDriverBadges, computeOfflineEarnings, getWeeklySeasonInfo } from './missions';
 import { TrafficSystem } from './traffic';
 import { TowerSystem } from './towers';
@@ -361,7 +361,7 @@ export class SnowplowGameEngine {
     this.audio.setVolumes(this.save.settings.masterVolume, this.save.settings.sfxVolume);
     this.audio.setMuted(this.save.muted);
     this.audio.setRadioState(this.save.radioStationIndex, this.save.radioPlaying, this.save.radioVolume);
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     this.truck = createInitialTruck(this.stats);
     this.activeOrder = createInitialOrder(this.save.stormLevel, this.stats.globalCashMult);
     this.timeRemaining = this.stats.shiftDuration;
@@ -1050,9 +1050,10 @@ export class SnowplowGameEngine {
       this.showroom ??= makeShowroom(this.textures,this.scene.environment);
       const levels = this.save.upgrades;
       this.showroom.render(this.renderer,this.camera.aspect,bay,
-        getRigDef(this.previewRig ?? this.save.activeRig),
+        getRigDef(this.previewRig ?? this.save.activeRig, this.save.fittedKits),
         this.previewBlade ? {...levels,blade:Math.min(5,levels.blade+1)} : levels,
-        this.save.rebirths,this.previewTurn,this.truck.snowLoad / this.capacity);
+        this.save.rebirths,this.previewTurn,this.truck.snowLoad / this.capacity,
+        this.save.fittedKits.includes(this.previewRig ?? this.save.activeRig));
       return;
     }
     if (this.composer && !this.isSoftwareGl && this.resolvedTier === 'ultra' && this.save.settings.bloomEnabled) {
@@ -1158,7 +1159,7 @@ export class SnowplowGameEngine {
     this.jobPct = 0;
     this.xpFraction = 0;
     if (!freeRoam) setWeatherImmediate(this.weather,contract.weather);
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     this.truck = createInitialTruck(this.stats);
     this.combo = createInitialCombo();
     this.shiftCash = 0;
@@ -1350,30 +1351,36 @@ export class SnowplowGameEngine {
   }
 
   public selectOrBuyRig(rigId: RigId): void {
-    this.audio.unlock();
+    if (this.phase !== 'shop' || this.save.activeRig === rigId) return;
     const rig = getRigDef(rigId);
-    if (this.save.unlockedRigs.includes(rigId)) {
-      this.save.activeRig = rigId;
-      this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
-      this.applyRigVisuals();
-      persistSaveData(this.save);
-      this.pushToast(`Equipped ${rig.name}`);
-      this.pushSnapshot();
-      return;
+    if (rig.id !== rigId) return;
+    const owned = this.save.unlockedRigs.includes(rigId);
+    if (!owned) {
+      if (!canUnlockRig(rig,this.save.cash,this.save.rebirths,this.save.unlockedRigs,this.save.level)) return;
+      this.save.cash -= rig.cost;
+      this.save.unlockedRigs.push(rigId);
     }
-    if (!canUnlockRig(rig, this.save.cash, this.save.rebirths, this.save.unlockedRigs)) {
-      this.pushToast(`Need $${rig.cost.toLocaleString()}${rig.minRebirths > 0 ? ` / R${rig.minRebirths}` : ''}`);
-      return;
-    }
-    this.save.cash -= rig.cost;
-    this.save.unlockedRigs = [...this.save.unlockedRigs, rigId];
     this.save.activeRig = rigId;
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.updateFleet((owned ? 'Equipped ' : 'Unlocked ') + rig.name);
+  }
+
+  public fitKit(id: RigId): void {
+    if ((this.phase !== 'shop' && this.phase !== 'upgrades') || this.save.activeRig !== id) return;
+    const rig = getRigDef(id);
+    if (!canFitKit(rig,this.save)) return;
+    this.save.cash -= rig.kit.cost;
+    this.save.fittedKits.push(id);
+    this.updateFleet(rig.kit.name + ' fitted');
+  }
+
+  private updateFleet(message:string) {
+    this.audio.unlock();
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     this.applyRigVisuals();
     persistSaveData(this.save);
     this.audio.playLevelUp();
-    this.particles.emitGoldBurst(this.truck.x, this.truck.z);
-    this.pushToast(`Unlocked ${rig.name}!`);
+    this.emitCloudSync();
+    this.pushToast(message);
     this.pushSnapshot();
   }
 
@@ -1409,8 +1416,8 @@ export class SnowplowGameEngine {
 
   private applyRigVisuals(): void {
     if (!this.truckRig) return;
-    const rig = getRigDef(this.save.activeRig);
-    this.truckRig.setRigPreset(rig.bodyHex, rig.trimHex, rig.bladeScaleX, this.save.rebirths);
+    const rig = getRigDef(this.save.activeRig, this.save.fittedKits);
+    this.truckRig.setRigPreset(rig, this.save.fittedKits.includes(rig.id));
     this.truckRig.setUpgrades(
       this.save.upgrades.blade,
       this.save.upgrades.salt,
@@ -1475,7 +1482,7 @@ export class SnowplowGameEngine {
     this.save.stormLevel = Math.max(this.save.stormLevel, data.stormLevel);
     this.save.bestScore = Math.max(this.save.bestScore, data.bestScore);
     this.save.totalSnowCleared = Math.max(this.save.totalSnowCleared, data.totalSnowCleared);
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     this.applyRigVisuals();
     persistSaveData(this.save);
     this.pushSnapshot();
@@ -1494,7 +1501,7 @@ export class SnowplowGameEngine {
     this.updateSettings(this.save.settings);
     this.save.username = keepUser;
     persistSaveData(this.save);
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     this.applyRigVisuals();
     this.startShift(true);
     this.pushToast('Progress reset to $0');
@@ -1509,7 +1516,7 @@ export class SnowplowGameEngine {
     }
     this.save = res.save;
     this.towers?.syncLevels(this.save.upgrades);
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     persistSaveData(this.save);
     this.applyRigVisuals();
     this.audio.playLevelUp();
@@ -1771,7 +1778,7 @@ export class SnowplowGameEngine {
     persistSaveData(this.save);
 
     const prevDuration = this.stats.shiftDuration;
-    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig);
+    this.stats = computePlowStats(this.save.upgrades, this.save.rebirths, this.save.activeRig, this.save.fittedKits);
     if (!this.freeRoam && this.stats.shiftDuration > prevDuration &&
         (this.previousPhaseBeforeModal === 'playing' || this.previousPhaseBeforeModal === 'paused')) {
       this.timeRemaining += this.stats.shiftDuration - prevDuration;
@@ -1795,12 +1802,15 @@ export class SnowplowGameEngine {
     this.xpFraction = earned - scaled;
     if (scaled <= 0) return;
     this.xpGainedShift += scaled;
-    const res = addXp(this.save.level, this.save.xp, scaled);
+    const oldLevel = this.save.level;
+    const res = addXp(oldLevel, this.save.xp, scaled);
     this.save.level = res.level;
     this.save.xp = res.xp;
     if (res.leveledUp) {
       this.audio.playLevelUp();
-      this.pushToast(`Rank Up! Level ${res.level}`);
+      const truck = FLEET_RIGS.find(r=>oldLevel<r.minLevel && res.level>=r.minLevel &&
+        r.minRebirths<=this.save.rebirths && !this.save.unlockedRigs.includes(r.id));
+      this.pushToast('Level '+res.level+(truck ? ' · '+truck.name+' in Shop' : ' · Rank up!'));
       this.emitCloudSync();
     }
   }
@@ -2997,7 +3007,7 @@ export class SnowplowGameEngine {
       clearedPct: this.freeRoam && this.snowField ? Math.round(this.snowField.getClearRatio()*100) : this.jobPct,
       timeRemaining: Math.ceil(this.timeRemaining),
       shiftDuration: this.shiftDuration,
-      speedKmh: Math.round(this.truck.speed * 3.5),
+      speedKmh: Math.round(this.truck.speed * 3.6),
       isDrifting: this.truck.isDrifting,
       isBoosting: this.truck.isBoosting,
       boostPct: Math.round(this.truck.boostMeter),
@@ -3055,6 +3065,7 @@ export class SnowplowGameEngine {
       radioPopupVisible: this.radioPopupTimer > 0,
       radioPopupKey: this.radioPopupKey,
       unlockedRigs: [...this.save.unlockedRigs],
+      fittedKits: [...this.save.fittedKits],
       activeRig: this.save.activeRig,
       quests: this.save.quests.map((q) => ({ ...q })),
       badges: computeDriverBadges({

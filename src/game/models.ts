@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { buildBodywork } from './bodywork';
+import type { RigDef } from './fleet';
 import { BuildingBlueprint } from './types';
 import { ProceduralTextures } from './textures';
 import { createVolumetricHeadlightGroup, HeadlightBeamUniforms } from './headlightFX';
@@ -30,7 +32,7 @@ export interface TruckRig {
   frontWheelPivots: THREE.Group[];
   shadowDisc: THREE.Mesh;
   setUpgrades: (bladeLevel: number, saltLevel: number, hopperLevel: number, rebirths?: number) => void;
-  setRigPreset: (bodyHex: number, trimHex: number, bladeScaleX: number, rebirths?: number) => void;
+  setRigPreset: (rig: RigDef, fitted: boolean) => void;
 }
 
 export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
@@ -426,18 +428,7 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
   }
   trim(0,1.48,1.083,1.74,.07,.07,black);
   trim(0,2.01,.966,1.76,.075,.09,black);
-  const baseCount=count;
-  for(const side of [-1,1]) {
-    for(let j=0;j<3;j++) trim(side*.937,1.75,-1.99+j*.71,.075,.54,.085,black);
-    for(let j=0;j<2;j++) trim(side*.956,1.68+j*.206,-1.26,.075,.136,1.86,silver);
-  }
-  const largeCount=count;
-  for(const side of [-1,1]) {
-    trim(side*.89,2.06,-1.06,.102,.085,1.69,black);
-    trim(side*.88,1.78,-1.97,.08,.36,.11,0x72deff);
-  }
   fittings.computeBoundingSphere();
-  fittings.count=baseCount;
   bodyTilt.add(fittings);
   // Dynamic soft snow accumulation caps on roof, hood & bumper (builds up in storms!)
   const truckSnowMat = new THREE.MeshStandardMaterial({
@@ -601,6 +592,8 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
     [1.06, 1.12, true],
     [-1.06, -1.08, false],
     [1.06, -1.08, false],
+    [-1.06, -1.71, false],
+    [1.06, -1.71, false],
   ];
   for (const [wx, wz, isFront] of wheelCoords) {
     const tire = new THREE.Mesh(wheelGeo, rubber);
@@ -721,44 +714,30 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
   bladeMeshGroup.add(bladeSnowWave);
 
   let activeBladeScaleX = 1.0;
-  let activeBodyHex = 0xa41e18;
-  let activeTrimHex = 0xf4ece0;
-  let lastBladeLevel = 0;
-
-  const applyPaint = (rebirths = 0) => {
-    if (rebirths >= 5) {
-      redPaint.color.setHex(0xd90429);
-      redPaint.metalness = 0.62;
-      creamTrim.color.setHex(0xffd166);
-      creamTrim.metalness = 0.55;
-    } else if (rebirths >= 3) {
-      redPaint.color.setHex(0x1d4ed8);
-      redPaint.metalness = 0.55;
-      creamTrim.color.setHex(0x7dd3fc);
-      creamTrim.metalness = 0.5;
-    } else {
-      redPaint.color.setHex(activeBodyHex);
-      redPaint.metalness = rebirths >= 1 ? 0.48 : 0.32;
-      creamTrim.color.setHex(activeTrimHex);
-      creamTrim.metalness = rebirths >= 1 ? 0.38 : 0.1;
-    }
-  };
+  const style = buildBodywork(bodyTilt,bladeMeshGroup,root);
 
   const setUpgrades = (bladeLevel: number, saltLevel: number, hopperLevel: number, rebirths = 0) => {
-    lastBladeLevel = bladeLevel;
     bladeMeshGroup.scale.set(activeBladeScaleX * (1 + bladeLevel * 0.24), 1 + bladeLevel * 0.04, 1);
     saltHopper.visible = saltLevel > 0;
     bedFloor.scale.set(1 + hopperLevel * 0.055, 1, 1);
-    applyPaint(rebirths);
+    redPaint.metalness = rebirths > 0 ? .48 : .32;
+    creamTrim.metalness = rebirths > 0 ? .38 : .1;
   };
 
-  const setRigPreset = (bodyHex: number, trimHex: number, bladeScaleX: number, rebirths = 0) => {
-    activeBodyHex = bodyHex;
-    activeTrimHex = trimHex;
-    activeBladeScaleX = bladeScaleX;
-    fittings.count = bladeScaleX > 1.3 ? count : bladeScaleX > 1.15 ? largeCount : baseCount;
-    bladeMeshGroup.scale.set(activeBladeScaleX * (1 + lastBladeLevel * 0.24), 1 + lastBladeLevel * 0.04, 1);
-    applyPaint(rebirths);
+  const setRigPreset = (rig: RigDef, fitted: boolean) => {
+    const tandem = rig.id==='titan' || rig.id==='forge';
+    const tracked = rig.id==='apex' || rig.id==='lynx';
+    for(let i=0; i<wheelMeshes.length; i++) {
+      const wheel=wheelMeshes[i];
+      wheel.visible = i<4 || tandem;
+      wheel.scale.set(tracked ? 1.34 : 1, tracked ? .86 : 1, tracked ? .86 : 1);
+      if(i===2 || i===3) wheel.position.z=tandem ? -.61 : -1.08;
+    }
+    redPaint.color.setHex(rig.bodyHex);
+    creamTrim.color.setHex(rig.trimHex);
+    activeBladeScaleX = rig.bladeScaleX;
+    stripePlate.visible = rig.id!=='apex' && rig.id!=='tempest';
+    style(rig,fitted);
   };
 
   const cabExteriorHidden: THREE.Object3D[] = [roof, visor, frontGlass, rearGlass, sideGlass, beaconBar, beaconPivot, roofSnowCap];

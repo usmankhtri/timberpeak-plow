@@ -75,7 +75,7 @@ export function makeShowroom(textures: ProceduralTextures, environment: THREE.Te
   return {
     scene,
     render(renderer:THREE.WebGLRenderer, aspect:number, bay:Bay, model:RigDef, levels:UpgradeLevels,
-      rebirths:number, turn:number, fill:number) {
+      rebirths:number, turn:number, fill:number, fitted:boolean) {
       const span = Math.max(8.25,aspect*4.75,model.bladeScaleX*(5+levels.blade*.93));
       // A narrow desktop embed stacks the showroom above the inventory.
       const stacked = aspect < 1;
@@ -86,8 +86,8 @@ export function makeShowroom(textures: ProceduralTextures, environment: THREE.Te
       camera.top = h * (stacked ? .195 : .5);
       camera.bottom = camera.top - h;
       camera.updateProjectionMatrix();
-      trim.color.setHex(bayColor[bay]);
-      rig.setRigPreset(model.bodyHex,model.trimHex,model.bladeScaleX,rebirths);
+      trim.color.setHex(bay==='shop' ? model.trimHex : bayColor[bay]);
+      rig.setRigPreset(model,fitted);
       rig.setUpgrades(levels.blade,levels.salt,levels.hopper,rebirths);
       rig.root.rotation.y = -.83 + turn * Math.PI/4;
       rig.hopperSnowPile.visible = fill > 0;

@@ -3,6 +3,7 @@ import { Gauge, Warehouse, RadioTower, Fuel, Cog, MoveHorizontal, Snowflake, Arr
 import { UPGRADE_DEFS, canPurchaseUpgrade, getUpgradeCost, computePlowStats } from '../game/rules';
 import type { UpgradeId, UpgradeLevels } from '../game/types';
 import type { DriveProps } from './HudOverlay';
+import { TruckKit } from './FleetShopModal';
 import { Depot, Meter, dollars } from './Depot';
 
 function getMaxBuyPreview(id: UpgradeId, cash: number, upgrades: UpgradeLevels): { levels: number; cost: number } {
@@ -34,7 +35,7 @@ export function UpgradesModal({snap:s,game}:DriveProps) {
   const level = s.upgrades.blade;
   const cost = getUpgradeCost('blade',level);
   const maxed = level>=blade.maxLevel;
-  const width = (extra:number)=> (2*computePlowStats({...s.upgrades,blade:level+extra},s.rebirths,s.activeRig).bladeHalfWidth).toFixed(2);
+  const width = (extra:number)=> (2*computePlowStats({...s.upgrades,blade:level+extra},s.rebirths,s.activeRig,s.fittedKits).bladeHalfWidth).toFixed(2);
   return <Depot snap={s} game={game} title="Upgrades" wider={wider && !bought}
     subtitle={learning?'First drive  /  04':'Mountain workshop'}>
     {learning ? <div className="inventory guided-upgrade">
@@ -57,6 +58,7 @@ export function UpgradesModal({snap:s,game}:DriveProps) {
           <button key={id} aria-pressed={tab===id} onClick={()=>{setWider(false);setTab(id)}}><Icon/>{label}</button>)}
       </nav>
       <div className="inventory" key={tab}>
+        {tab==='truck' && <TruckKit snap={s} game={game}/>}
         {quest && <button className="secondary" onClick={()=>game.claimQuest(quest.id)}>Claim {dollars(quest.rewardCash)} · {quest.label}</button>}
         {UPGRADE_DEFS.filter(d=>d.tab===tab).map(def=>{
           const lvl=s.upgrades[def.id], max=lvl>=def.maxLevel;

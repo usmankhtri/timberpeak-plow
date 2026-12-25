@@ -5,7 +5,7 @@ export type WeatherKind = 'sunny' | 'light_snow' | 'overcast' | 'blizzard';
 export type BladeAngleMode = 'left' | 'center' | 'right';
 export type BladeHeightMode = 'down' | 'skim' | 'up';
 export type ShopTab = 'truck' | 'depot' | 'towers' | 'prestige' | 'fleet';
-export type RigId = 'pickup' | 'ranger' | 'titan' | 'aurora';
+export type RigId = 'pickup' | 'ranger' | 'titan' | 'aurora' | 'forge' | 'lynx' | 'tempest' | 'apex';
 export type CameraAngleMode = 'iso' | 'chase' | 'hood' | 'drone';
 export type DifficultyMode = 'standard' | 'hardcore';
 export type TrafficDensity = 'off' | 'light' | 'busy';
@@ -211,6 +211,7 @@ export interface SaveData {
   siloStored: number;
   upgrades: UpgradeLevels;
   unlockedRigs: RigId[];
+  fittedKits: RigId[];
   activeRig: RigId;
   activeContractId: string;
   completedContracts: string[];
@@ -299,6 +300,7 @@ export interface HudSnapshot {
   goldenRemaining: number;
   upgrades: UpgradeLevels;
   unlockedRigs: RigId[];
+  fittedKits: RigId[];
   activeRig: RigId;
   quests: QuestItem[];
   badges: DriverBadge[];

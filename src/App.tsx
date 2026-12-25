@@ -99,6 +99,7 @@ const INITIAL_SNAPSHOT: HudSnapshot = {
   radioPopupVisible: false,
   radioPopupKey: 0,
   unlockedRigs: ['pickup'],
+  fittedKits: [],
   activeRig: 'pickup',
   quests: createInitialQuests(),
   badges: [],

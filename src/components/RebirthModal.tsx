@@ -9,13 +9,15 @@ import {
 import { UpgradeId } from '../game/types';
 
 import type { DriveProps } from './HudOverlay';
-import { Depot } from './Depot';
+import { Depot, dollars } from './Depot';
+import { FLEET_RIGS } from '../game/fleet';
 
 export function RebirthModal({snap,game}:DriveProps) {
   const {cash,rebirths,rebirthMult,rebirthCost,canRebirth,upgrades}=snap;
   const onRebirth=()=>game.triggerRebirth();
   const onBuyPerk=(id:UpgradeId)=>game.purchaseUpgrade(id);
   const [confirming, setConfirming] = useState(false);
+  const nextTruck = FLEET_RIGS.find(r=>r.minRebirths===rebirths+1 && !snap.unlockedRigs.includes(r.id));
   const nextMult = getRebirthMultiplier(rebirths + 1);
   const pct = Math.min(100, Math.round((cash / Math.max(1, rebirthCost)) * 100));
   const prestigePerks = UPGRADE_DEFS.filter((d) => d.tab === 'prestige');
@@ -25,9 +27,13 @@ export function RebirthModal({snap,game}:DriveProps) {
     onRebirth();
   };
 
-  return <Depot snap={snap} game={game} title="Rebirth Shrine" subtitle={'Rebirth '+rebirths+' · ×'+rebirthMult+' cash & XP'}>
+  return <Depot snap={snap} game={game} title="Rebirth Shrine" rig={nextTruck?.id} subtitle={'Rebirth '+rebirths+' · ×'+rebirthMult+' cash & XP'}>
     <div className="inventory space-y-4">
-          {/* Big Milestone Panel */}
+          {nextTruck && <article className="rebirth-truck">
+            <small>Rebirth {rebirths+1} · New in Shop</small>
+            <h4>{nextTruck.name}</h4>
+            Available at level {nextTruck.minLevel} for {dollars(nextTruck.cost)} after rebirth.
+          </article>}
           <div className="rounded-xl bg-[#2c1d45] border border-[#a855f7]/40 p-4 text-center">
             <div className="flex items-center justify-center gap-3 tabular-nums">
               <div>
@@ -60,7 +66,7 @@ export function RebirthModal({snap,game}:DriveProps) {
                 <ul className="mt-1 space-y-0.5 text-[#cbd5e1]">
                   <li>Cash balance</li>
                   <li>Stored silo snow</li>
-                  <li>Upgrade levels</li>
+                  <li>Workshop levels &amp; perks</li>
                 </ul>
               </div>
               <div className="rounded-lg bg-black/25 p-2.5">
@@ -68,7 +74,7 @@ export function RebirthModal({snap,game}:DriveProps) {
                   <Check className="w-3.5 h-3.5" /> Keeps Forever
                 </div>
                 <ul className="mt-1 space-y-0.5 text-[#cbd5e1]">
-                  <li>Unlocked trucks</li>
+                  <li>Trucks &amp; fitted kits</li>
                   <li>Rank XP &amp; badges</li>
                   <li>+{Math.round((nextMult - rebirthMult) * 100)}% cash boost</li>
                 </ul>

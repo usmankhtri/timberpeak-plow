@@ -23,7 +23,8 @@ async function run(browser, target) {
   const banner = target === 'banner';
   const lesson = target === 'lesson';
   const career = target === 'career';
-  const build = banner ? 'crazygames-full' : lesson || career ? 'portal' : target;
+  const fleet = target === 'fleet';
+  const build = banner ? 'crazygames-full' : lesson || career || fleet ? 'portal' : target;
   root = path.resolve(build === 'standalone' ? 'dist' : 'build/' + build);
   const url = 'http://127.0.0.1:' + server.address().port + '/game/';
   const mobile = target === 'gamepix' || career;
@@ -63,9 +64,10 @@ async function run(browser, target) {
       window.AudioContext = undefined;
     } else if (!localStorage.getItem(key)) {
       localStorage.setItem(key, JSON.stringify({
-        ...(target === 'career' ? {questDay:new Date().toISOString().slice(0,10),
+        ...(target === 'career' ? {level:2,questDay:new Date().toISOString().slice(0,10),
           quests:[{id:'golden_hits',progress:3,claimed:false}],totalSnowCleared:140} : {}),
-        guideDone: target !== 'lesson', cash: target === 'lesson' ? 0 : 1000, radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
+        guideDone: target !== 'lesson', cash: target === 'lesson' ? 0 : target === 'career' ? 1500 : target === 'fleet' ? 2000000 : 1000,
+        ...(target === 'fleet' ? {level:30,rebirths:4} : {}), radioPlaying: false, muted: true, settings: { graphicsPreset: 'low' },
       }));
     }
   }, { key, target });
@@ -83,7 +85,39 @@ async function run(browser, target) {
     } else if (mobile) await page.locator('[data-start]').tap();
     else await page.locator('[data-start]').click();
     await state('playing');
-    if (career) {
+    if (fleet) {
+      const read = () => page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+      const tap = text => page.getByText(text,{exact:true}).first().click();
+      const label = text => page.getByLabel(text,{exact:true}).click();
+      await tap('Shop');
+      for(let i=0;i<7;i++) await label('Next truck');
+      const buy=page.locator('.rig-action button');
+      assert.equal(await buy.isDisabled(),true);
+      assert.match(await buy.innerText(),/Rebirth 5/i);
+      await label('Previous truck');
+      await buy.click();
+      assert.equal((await read()).activeRig,'tempest');
+      await page.locator('.truck-kit button').click();
+      assert.equal((await read()).cash,1745000);
+      assert.deepEqual((await read()).fittedKits,['tempest']);
+      await label('Close Truck Shop');
+      await tap('Rebirth');
+      await page.locator('.rebirth-truck').getByText('Apex Sovereign').waitFor();
+      await page.getByRole('button',{name:/Rebirth Now/}).click();
+      await tap('Confirm Rebirth');
+      await label('Close Rebirth Shrine');
+      await page.reload();
+      await page.locator('[data-start]').click();
+      await tap('Shop');
+      const reborn=await read();
+      assert.equal(reborn.rebirths,5);
+      assert.equal(reborn.cash,0);
+      assert.equal(reborn.activeRig,'tempest');
+      assert.deepEqual(reborn.fittedKits,['tempest']);
+      assert.ok(await page.locator('.truck-kit button').isDisabled());
+      await label('Next truck');
+      assert.match(await buy.innerText(),/Save .*490,000/i);
+    } else if (career) {
       const read = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)),key);
       const tap = text => page.getByText(text,{exact:true}).first().tap();
       const label = text => page.getByLabel(text,{exact:true}).tap();
@@ -93,7 +127,7 @@ async function run(browser, target) {
       await tap('Driver log');
       await tap('Claim');
       await page.getByText('Claimed',{exact:true}).waitFor();
-      assert.equal((await read()).cash,1062);
+      assert.equal((await read()).cash,1562);
       await page.getByRole('button',{name:/Badges/}).tap();
       await page.getByText('Trailblazer').waitFor();
       await tap('Garage');

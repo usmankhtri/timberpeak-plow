@@ -400,11 +400,11 @@ test('fleet rigs unlock correctly and scale truck stats', () => {
   const pickup = getRigDef('pickup');
   const titan = getRigDef('titan');
   const aurora = getRigDef('aurora');
-  assert.equal(FLEET_RIGS.length, 4);
-  assert.equal(canUnlockRig(titan, titan.cost - 1, 0, ['pickup']), false);
-  assert.equal(canUnlockRig(titan, titan.cost, 0, ['pickup']), true);
-  assert.equal(canUnlockRig(aurora, aurora.cost, 0, ['pickup']), false);
-  assert.equal(canUnlockRig(aurora, aurora.cost, 1, ['pickup']), true);
+  assert.equal(FLEET_RIGS.length, 8);
+  assert.equal(canUnlockRig(titan, titan.cost - 1, 0, ['pickup'], 10), false);
+  assert.equal(canUnlockRig(titan, titan.cost, 0, ['pickup'], 10), true);
+  assert.equal(canUnlockRig(aurora, aurora.cost, 0, ['pickup'], 10), false);
+  assert.equal(canUnlockRig(aurora, aurora.cost, 1, ['pickup'], 10), true);
 
   const baseStats = computePlowStats(createDefaultUpgrades(), 0, pickup.id);
   const titanStats = computePlowStats(createDefaultUpgrades(), 0, titan.id);
