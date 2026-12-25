@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
           navigateFallback: 'index.html',
+          navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml|timberpeak-plow\.jpg)$/],
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         },
@@ -45,7 +46,7 @@ export default defineConfig(({ mode }) => {
           id: '/',
           name: 'Timberpeak Plow',
           short_name: 'Timberpeak',
-          description: 'Realistic-arcade 3D alpine snow-plowing simulator with soft deformable snow, pushable roadside mounds, storm surges, manual blade controls, analog gauges, and cozy lofi radio.',
+          description: 'Play Timberpeak Plow free in your browser. Clear snowy roads, unlock eight trucks and chase crystal combos in Powder Rush on mobile or desktop.',
           theme_color: '#1b2632',
           background_color: '#1b2632',
           display: 'standalone',

@@ -1,6 +1,6 @@
 {
   "name": "Timberpeak Plow",
-  "description": "A cozy 3D isometric snow-plowing game set in a sunlit mountain town with drift combos, dynamic snow clearing, shop upgrades, and playful sound effects.",
+  "description": "Play Timberpeak Plow free in your browser. Clear snowy roads, unlock eight trucks and chase crystal combos in Powder Rush on mobile or desktop.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

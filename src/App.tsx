@@ -1,4 +1,4 @@
-import { LanternResults } from './components/LanternResults';
+import { RushResults } from './components/RushResults';
 import { MenuBanner } from './components/MenuBanner';
 import { useEffect, useRef, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -22,7 +22,7 @@ import { ValleyMapModal } from './components/ValleyMapModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
 const INITIAL_SNAPSHOT: HudSnapshot = {
-  phase: 'title', hauls: 0, haulBonus: 145, payoutVisible: false, guideDone: false, lastPayout: 0, driveSeconds: 0, hopperQuote: 0, siloQuote: 0, lesson: null, run: null, lanternBest: 0,
+  phase: 'title', hauls: 0, haulBonus: 145, payoutVisible: false, guideDone: false, lastPayout: 0, driveSeconds: 0, hopperQuote: 0, siloQuote: 0, lesson: null, run: null, rushBest: 0,
   cash: 0,
   lifetimeCash: 0,
   totalSnowCleared: 0,
@@ -142,6 +142,7 @@ function GameShell() {
   const engineRef = useRef<SnowplowGameEngine | null>(null);
   const usernameRef = useRef('');
   const [snap, setSnap] = useState<HudSnapshot>(INITIAL_SNAPSHOT);
+  const [profileName,setProfileName]=useState('');
   const [user, setUser] = useState<FirebaseUser | null>(null);
 
   type Cloud = typeof import('./firebase/standalone');
@@ -160,10 +161,12 @@ function GameShell() {
       unsubscribe = api.onAuthStateChanged(api.auth, async fbUser => {
         setUser(fbUser);
         usernameRef.current = '';
+        setProfileName('');
         if (!fbUser?.emailVerified) return;
         const profile = await api.loadPlayerProfile(fbUser.uid).catch(() => null);
         if (!disposed && profile && api.auth.currentUser?.uid === fbUser.uid) {
           usernameRef.current = profile.username;
+          setProfileName(profile.username);
           engineRef.current?.applyCloudProgress(profile);
         }
       });
@@ -206,9 +209,15 @@ function GameShell() {
     };
   }, []);
 
+  const lastPhase = useRef(snap.phase);
   // Each phase owns its controls. Keep keyboard and switch navigation within
   // the current dialog, even when its contents change between tabs.
   useEffect(() => {
+    const previous=lastPhase.current;
+    lastPhase.current=snap.phase;
+    if(snap.phase==='title' && (previous==='account'||previous==='leaderboard')) {
+      document.querySelector<HTMLElement>(previous==='account'?'[data-account]':'[data-board]')?.focus({preventScroll:true});
+    }
     const dialog = document.querySelector<HTMLElement>('.game-shell [role=dialog]');
     if (!dialog) return;
     dialog.tabIndex = -1;
@@ -248,6 +257,9 @@ function GameShell() {
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {snap.phase === 'paused'
           ? 'Game paused'
+          : snap.run && snap.phase==='playing'
+          ? !snap.run.seconds ? 'Collect five crystals in a chain for triple points. The timer starts when you drive.'
+            : snap.run.fever ? 'Triple points and unlimited boost' : snap.run.remaining<=5 ? 'Five seconds left' : 'Collect crystals'
           : snap.audioCaption || snap.toastText || (snap.stormEventActive ? `Storm Surge at ${snap.stormEventName}` : '')}
       </div>
 
@@ -287,14 +299,14 @@ function GameShell() {
           level={snap.level}
           rebirths={snap.rebirths}
           rankTitle={snap.rankTitle}
-          username={snap.username}
+          username={user ? profileName || 'Profile' : ''}
           inputDevice={snap.inputDevice}
           tvSafeMargin={snap.settings.tvSafeMargin}
           onStart={() => engineRef.current?.startShift(true)}
           guideDone={snap.guideDone}
-          best={snap.lanternBest}
+          best={snap.rushBest}
           onGuide={() => engineRef.current?.startShift(true, false, 'lesson')}
-          onRun={() => engineRef.current?.startShift(true, false, 'lantern')}
+          onRun={() => engineRef.current?.startShift(true, false, 'rush')}
           onTimed={() => engineRef.current?.startShift(false)}
           onOpenLeaderboard={() => engineRef.current?.openLeaderboard()}
           onOpenSettings={() => engineRef.current?.openSettings()}
@@ -327,7 +339,7 @@ function GameShell() {
       )}
 
       {!snap.webglError && snap.phase === 'summary' && snap.run &&
-        <LanternResults run={snap.run} game={engineRef.current!}/>}
+        <RushResults run={snap.run} game={engineRef.current!}/>}
       {!snap.webglError && snap.phase === 'summary' && snap.summary && (
         <SummaryModal
           target={snap.contractTargetPct}
@@ -354,7 +366,8 @@ function GameShell() {
       {cloud && !snap.webglError && snap.phase === 'leaderboard' && (
         <cloud.LeaderboardModal
           currentUid={user?.uid ?? null}
-          currentUsername={snap.username}
+          currentUsername={profileName}
+          snap={snap}
           onOpenAccount={() => engineRef.current?.openAccount()}
           onClose={() => engineRef.current?.closeOverlayModal()}
         />
@@ -362,11 +375,13 @@ function GameShell() {
 
       {cloud && !snap.webglError && snap.phase === 'account' && (
         <cloud.AccountModal
+          profileName={profileName}
           snap={snap}
           user={user}
           onProfileSynced={(profile) => {
             if (cloud.auth.currentUser?.uid !== profile.ownerId) return;
             usernameRef.current = profile.username;
+            setProfileName(profile.username);
             engineRef.current?.applyCloudProgress(profile);
           }}
           onClose={() => engineRef.current?.closeOverlayModal()}

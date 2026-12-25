@@ -983,6 +983,7 @@ export function parseSave(raw: string): SaveData {
     bestScore: numOr(parsed.bestScore, 0),
     hauls: Math.floor(amountOrZero(parsed.hauls)),
     guideDone: parsed.guideDone === true,
+    rushBest: Math.floor(amountOrZero(parsed.rushBest)),
     lanternBest: typeof parsed.lanternBest === 'number' && Number.isFinite(parsed.lanternBest) &&
       parsed.lanternBest > 0 && parsed.lanternBest < Number.MAX_SAFE_INTEGER ? parsed.lanternBest : 0,
     stormLevel: Math.max(1, numOr(parsed.stormLevel, 1)),

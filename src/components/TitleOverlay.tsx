@@ -1,7 +1,6 @@
-import { ArrowLeft, Snowflake, Coins, Wrench, Play, Settings, Trophy, UserCircle2, Timer, BookOpen, Lamp, Maximize, Minimize, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Snowflake, Coins, Wrench, Play, Settings, Trophy, UserCircle2, Timer, BookOpen, Zap, Maximize, Minimize, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { InputDeviceKind } from '../game/types';
-import { clock } from '../game/firstDrive';
 import { PWAInstallButton } from './PWAInstallButton';
 import { Crest } from './LoadingScreen';
 
@@ -43,7 +42,7 @@ export function FullscreenButton() {
       }
     } catch { /* Orientation and fullscreen are optional on embedded browsers. */ }
   }
-  return <button className="glass" title={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggle}>{full ? <Minimize/> : <Maximize/>}</button>;
+  return <button className="glass" aria-label={full ? 'Exit fullscreen' : 'Fullscreen'} title={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggle}>{full ? <Minimize/> : <Maximize/>}</button>;
 }
 
 export function TitleOverlay(p: TitleOverlayProps) {
@@ -69,19 +68,20 @@ export function TitleOverlay(p: TitleOverlayProps) {
       <button autoFocus className="primary" onClick={p.onGuide}><Play size={18} fill="currentColor"/>Start guided drive</button>
     </div> : <div className="title-actions">
       <h1><Crest/></h1>
+      <p className="sr-only">Free 3D snowplow game. Clear roads, sell snow and unlock eight trucks. Play a timed shift or collect crystals in Powder Rush.</p>
       <button data-start="true" className="primary launch" onClick={p.onStart}>
         <Play fill="currentColor"/><span>Play</span>
         <small>{p.guideDone ? 'Free drive' : 'Guided first drive'}</small><ChevronRight/>
       </button>
       <div className="modes">
         <button className="glass" onClick={p.onTimed}><Timer/><span><span>Timed Shift</span><small>Clear the roads</small></span></button>
-        <button className="glass" onClick={p.onRun}><Lamp/><span><span>Lantern Run</span><small>{p.best ? 'Best ' + clock(p.best) : 'Light the valley'}</small></span></button>
+        <button className="glass" onClick={p.onRun}><Zap/><span><span>Powder Rush</span><small>{p.best ? 'Best ' + p.best.toLocaleString() : '60s crystal chase'}</small></span></button>
       </div>
       <button className="learn" onClick={() => setLearn(true)}><BookOpen size={18}/>{p.guideDone ? 'Replay tutorial' : 'How to play'}{p.inputDevice === 'gamepad' && '  /  A to drive'}</button>
     </div>}
     <nav className="title-nav" aria-label="Game options">
-      {p.accountsEnabled && <button className="glass" onClick={p.onOpenAccount}><UserCircle2/>{p.username || 'Sign In'}</button>}
-      {p.accountsEnabled && <button className="glass" title="Leaderboard" onClick={p.onOpenLeaderboard}><Trophy/></button>}
+      {p.accountsEnabled && <button className="glass" data-account onClick={p.onOpenAccount}><UserCircle2/><span className="truncate">{p.username || 'Sign In'}</span></button>}
+      {p.accountsEnabled && <button className="glass" data-board aria-label="Leaderboard" title="Leaderboard" onClick={p.onOpenLeaderboard}><Trophy/></button>}
       <FullscreenButton/>
       <button className="glass" aria-label="Settings" title="Settings" onClick={p.onOpenSettings}><Settings/></button>
     </nav>

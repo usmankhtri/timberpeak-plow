@@ -1,3 +1,4 @@
+import { crystals,type Run } from '../game/rush';
 import { InputDeviceKind } from '../game/types';
 import {
   REBIRTH_ZONE,
@@ -8,9 +9,11 @@ import {
 } from '../game/townLayout';
 import { MAP_SIZE, ValleyTerrainLayers, toMap } from './mapSvgLayers';
 
+const dots=crystals.map(({x,z})=>'M'+toMap(x)+' '+toMap(z)+'h.01');
+
 interface MinimapProps {
   area?: import('../game/contracts').WorkArea;
-  lantern?: boolean;
+  run?: Run|null;
   playerX: number;
   playerZ: number;
   playerHeading: number;
@@ -27,7 +30,7 @@ interface MinimapProps {
 }
 
 export function Minimap({
-  area, lantern,
+  area, run,
   playerX,
   playerZ,
   playerHeading,
@@ -63,7 +66,8 @@ export function Minimap({
         <svg viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`} className="w-[136px] h-[136px] block">
           <ValleyTerrainLayers detailed={false} />
 
-          {/* Station Dots */}
+          {run ? <path d={dots.filter((_,i)=>!run.readyAt[i]).join('')} strokeLinecap="round"
+            strokeWidth="15" stroke={run.fever?'#ffc538':'#70f6ff'}/> : <>
           <circle cx={toMap(SELL_ZONE.x)} cy={toMap(SELL_ZONE.z)} r="16" fill="#10b981" stroke="#052e16" strokeWidth="4" />
           <circle cx={toMap(SILO_ZONE.x)} cy={toMap(SILO_ZONE.z)} r="12" fill="#f59e0b" />
           <circle cx={toMap(UPGRADE_ZONE.x)} cy={toMap(UPGRADE_ZONE.z)} r="13" fill="#f97316" />
@@ -75,6 +79,7 @@ export function Minimap({
             <circle key={i} cx={toMap(g.x)} cy={toMap(g.z)} r="8.5" fill="#fde047" />
           ))}
 
+          </>}
           {area ? <circle cx={toMap(area.x)} cy={toMap(area.z)} r={toMap(area.radius)-toMap(0)}
             stroke="#ffb923" strokeWidth="8" fill="#ffb92344"/> : <>
           <line
@@ -82,13 +87,13 @@ export function Minimap({
             y1={pz}
             x2={toMap(activeOrderX)}
             y2={toMap(activeOrderZ)}
-            stroke={lantern ? '#ffbe32' : '#22d3ee'}
+            stroke={run ? '#ffbe32' : '#22d3ee'}
             strokeWidth="7"
             strokeDasharray="16 14"
             opacity="0.7"
           />
-          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="20" fill="none" stroke={lantern ? '#ffbe32' : '#22d3ee'} strokeWidth="7" />
-          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="10" fill={lantern ? '#ffbe32' : '#22d3ee'} />
+          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="20" fill="none" stroke={run ? '#ffbe32' : '#22d3ee'} strokeWidth="7" />
+          <circle cx={toMap(activeOrderX)} cy={toMap(activeOrderZ)} r="10" fill={run ? '#ffbe32' : '#22d3ee'} />
 
           {/* Optional Dynamic Storm Surge Zone */}
           {stormEventActive && (
@@ -131,8 +136,8 @@ export function Minimap({
         </span>
       </div>
       <div className="mt-1 flex items-center justify-center gap-2 text-[9.5px] font-bold text-[#c2d4e6]">
-        <span className="text-[#34d399]">● Sell</span>
-        <span style={{color:lantern ? '#ffbe32' : '#22d3ee'}}>● {area ? 'Job' : lantern ? 'Lantern' : 'Order'}</span>
+        {!run && <span className="text-[#34d399]">● Sell</span>}
+        <span style={{color:run ? '#ffbe32' : '#22d3ee'}}>● {area ? 'Job' : run ? 'Crystal' : 'Order'}</span>
         <span className="text-[#93c5fd] group-hover:text-white transition-colors">{mapLabel}</span>
       </div>
     </button>

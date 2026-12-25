@@ -4,7 +4,7 @@ import { Check, Truck, Coins, Wrench, Navigation } from 'lucide-react';
 import { ArrowBigUp, ChevronLeft, ChevronRight, Map, Pause, Snowflake, Zap } from 'lucide-react';
 import type { SnowplowGameEngine } from '../game/engine';
 import type { HudSnapshot, InputState } from '../game/types';
-import { circuit, clock } from '../game/firstDrive';
+import { crystals, CHARGE, CHAIN_WINDOW, RUSH_LENGTH } from '../game/rush';
 
 import { Minimap } from './Minimap';
 
@@ -36,11 +36,13 @@ function Objective({ snap: s, game }: DriveProps) {
     </div>;
   }
   if (run) {
-    const target = circuit[run.lit];
-    if (!target) return null;
-    return <div className="objective lantern">
-      <span><b>{run.practice && 'Practice · '}{run.lit} / {circuit.length} lit · {clock(run.seconds)}</b>
-        <span role="status">{run.lit ? target.name : 'Drive through the gold ring'}</span> · {distance(target)}
+    const fever=run.fever>0;
+    return <div className={'objective rush'+(fever?' triple':'')}>
+      <span><b>{Math.ceil(run.remaining)}s · {run.score.toLocaleString()} pts</b>
+        {!run.seconds ? 'Hold '+throttle+' · Grab 5 crystals' : fever ? 'Triple points · Infinite boost' :
+          run.charge+' / '+CHARGE+' crystals · '+(run.chain ? Math.ceil(run.chainTime)+'s to chain' : 'Chain for ×3')}
+        <progress aria-label={fever?'Triple score time':'Chain time'} value={fever ? run.fever : run.chainTime}
+          max={fever?RUSH_LENGTH:CHAIN_WINDOW}/>
       </span>
     </div>;
   }
@@ -96,7 +98,7 @@ function TouchPads({snap, game}: DriveProps) {
 
 export function HudOverlay({snap, game}: DriveProps) {
   const touch = snap.inputDevice === 'touch';
-  const light = snap.run && circuit[snap.run.lit];
+  const light = snap.run && crystals[snap.run.target];
   const area = !snap.freeRoam ? getContractDef(snap.activeContractId).area : undefined;
   const load = Math.floor(snap.snowLoad);
   const canSell = snap.hopperQuote > 0;
@@ -112,7 +114,8 @@ export function HudOverlay({snap, game}: DriveProps) {
         <button className="glass" aria-label="Valley map" title="Valley map" onClick={() => game.openMap()}><Map/></button>
       </div>
       <Objective snap={snap} game={game}/>
-      <div className="wallet">${snap.cash.toLocaleString()}<small>{snap.run ? 'Lantern Run' : snap.freeRoam ? snap.clearedPct+'% clear' : 'Bank'}</small></div>
+      {snap.run ? <div className="wallet">{snap.run.chain}<small>Chain</small></div> :
+        <div className="wallet">${snap.cash.toLocaleString()}<small>{snap.freeRoam ? snap.clearedPct+'% clear' : 'Bank'}</small></div>}
     </div>
     {shortcuts && <nav className="garage-tools" aria-label="Truck shortcuts">
       <button className="tool-parts" title="Upgrades (B)" onClick={()=>game.openUpgrades()}><Wrench/>Upgrades</button>
@@ -126,7 +129,7 @@ export function HudOverlay({snap, game}: DriveProps) {
       style={{left: fp.xPct + '%',top: fp.yPct + '%',color:fp.color}}>{fp.text}</b>)}
     {touch ? <TouchPads snap={snap} game={game}/> : <>
       {!snap.lesson && snap.settings.showMinimap && <div className="mini">
-        <Minimap lantern={!!light} area={area}
+        <Minimap run={snap.run} area={area}
               playerX={snap.playerX}
               playerZ={snap.playerZ}
               playerHeading={snap.playerHeading}
@@ -152,6 +155,7 @@ export function HudOverlay({snap, game}: DriveProps) {
       {snap.lesson && !touch && (snap.lesson==='drive' || snap.lesson==='steer') && <div className="key-hint">
         <kbd>{snap.inputDevice==='gamepad'?'RT':'W'}</kbd>{snap.lesson==='steer' && <b> + {snap.inputDevice==='gamepad'?'Left stick':'A / D'}</b>} Hold to drive
       </div>}
+      {snap.run && snap.run.flash>0 && <div className="readout rush-gain">+{snap.run.lastGain} pts{snap.run.lastGain%100 ? ' · Drift' : ''}</div>}
       {canSell ? <button className="sell-ride" aria-label="Sell" onClick={e=>{
         e.currentTarget.blur();
         game.sellTruckHopper();
@@ -161,7 +165,7 @@ export function HudOverlay({snap, game}: DriveProps) {
         </div>
         : snap.bladeHeight === 'up' && !snap.run ? <button className="primary" onClick={() => game.setBladeHeight('down')}>Lower blade</button>
         : !hints && snap.zonePrompt==='silo' ? <button className="primary" onClick={()=>game.openSell()}>Storage silo</button>
-        : notice ? <div className="readout">{notice}</div>
+        : notice && !(snap.run && snap.run.flash>0) ? <div className="readout">{notice}</div>
         : !hints && snap.comboMultiplier > 1 ? <div className="readout">Combo ×{snap.comboMultiplier}</div> : null}
       <div className={'instruments bag'+(canSell?' packed':'')}>
         <span aria-label={'Speed ' + snap.speedKmh + ' km/h'}>{snap.speedKmh} <small>km/h</small></span>

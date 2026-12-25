@@ -83,11 +83,12 @@ export function PauseModal({ snap: s, game }: DriveProps) {
             <div className="hub-grid">
               <button className="glass" onClick={() => game.openUpgrades()}><Wrench/>Upgrades</button>
               <button className="glass" onClick={() => game.openShop()}><Truck/>Trucks</button>
-              <button className="glass" onClick={() => game.openSell()}><Coins/>Storage silo</button>
+              {!s.run && <button className="glass" onClick={() => game.openSell()}><Coins/>Storage silo</button>}
               <button className="glass" onClick={() => game.openContracts()}><ClipboardList/>Contracts</button>
               <button className="glass" onClick={() => game.openMap()}><Map/>Map</button>
               <button className="glass" onClick={() => game.openRebirth()}><Sparkles/>Rebirth</button>
             </div>
+            {s.run && <p>Chain five crystals for triple points. Drift through one for +50. Boost is unlimited while the crystals are gold.</p>}
             <p>Level {s.level} · {s.xp} / {s.xpForNext} XP · {s.clearedPct}% cleared · +${s.shiftCash} this drive</p>
             <div className="pair">
               <button className="glass" onClick={() => game.restartShift()}><RefreshCw/>Restart</button>
@@ -123,7 +124,7 @@ export function PauseModal({ snap: s, game }: DriveProps) {
             <h3>First drive</h3>
             <p>{touch ? 'Hold Gas and steer with your left thumb. Hold Brake to reverse.' : pad ? 'Use RT to drive, LT to reverse and the left stick to steer.' : 'Drive with WASD or arrow keys. Hold Space to drift or Shift to boost.'}</p>
             <p>Fill the bag, then choose Sell to teleport to the scale and get paid. The first full bag earns a $145 bonus. Regular deliveries earn $20, $40 and $80 in a repeating cycle.</p>
-            <p>Use Upgrades for parts, Shop for trucks and Rebirth for a permanent multiplier. Reach a blue marker for a tip. For timed jobs, clear the dots in the gold zone. In Lantern Run, follow the rings in order.</p>
+            <p>Use Upgrades for parts, Shop for trucks and Rebirth for a permanent multiplier. Reach a blue marker for a tip. For timed jobs, clear the dots in the gold zone. In Powder Rush, grab five crystals with less than five seconds between them for eight seconds of triple points and unlimited boost.</p>
             {!touch && !pad && <p>Enter sell · B upgrades · G shop · K rebirth · J quests · M map · C camera · Q blade angle · X height · E interact · P pause · U unstick</p>}
             <button className="primary" onClick={() => game.startShift(true,false,'lesson')}>Restart with tutorial</button>
           </>}

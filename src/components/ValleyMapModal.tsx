@@ -1,5 +1,5 @@
 import { getContractDef } from '../game/contracts';
-import { circuit, type Run } from '../game/firstDrive';
+import { crystals, type Run } from '../game/rush';
 import { SNOW_CELL_SIZE } from '../game/types';
 import { useRef, useState } from 'react';
 import {
@@ -408,12 +408,9 @@ export function ValleyMapModal({
                 </g>
               )}
 
-              {run && <g aria-label="Lantern route">
-                <polyline points={circuit.map(c => toMap(c.x)+','+toMap(c.z)).join(' ')} stroke="#ffb338" strokeWidth="3" fill="none" strokeDasharray="6 4"/>
-                {circuit.map((c,i) => <g key={c.name} transform={'translate('+toMap(c.x)+' '+toMap(c.z)+')'}>
-                  <circle r={i === run.lit ? 15 : 10} fill={i < run.lit ? '#52ffde' : '#ffbe32'} stroke="#081e35" strokeWidth="2"/>
-                  <text y="5" textAnchor="middle" fill="#081e35" fontSize="15" fontWeight="900">{i+1}</text>
-                </g>)}
+              {run && <g aria-label="Available crystals">
+                {crystals.map((g,i) => run.readyAt[i] ? null : <circle key={i} cx={toMap(g.x)} cy={toMap(g.z)}
+                  r={i===run.target?13:7} fill={run.fever?'#ffbb22':'#75faff'} stroke="#081e35" strokeWidth="2"/>)}
               </g>}
               {/* Live Player Plow + Heading Cone */}
               <g transform={`translate(${px}, ${pz}) rotate(${rotDeg})`} pointerEvents="none">
@@ -492,7 +489,7 @@ export function ValleyMapModal({
             {area && <button className="glass job-pin" onClick={()=>applyZoom(MAX_ZOOM,toMap(area.x),toMap(area.z))}>
               <Crosshair size={16}/> Show job · {job?.clearTargetPct}% target
             </button>}
-            {run && <b className="text-amber-300">Lantern Run · {circuit[run.lit]?.name ?? 'Complete'}</b>}
+            {run && <b className="text-amber-300">Powder Rush · {Math.ceil(run.remaining)}s · {run.score} pts</b>}
             <button className="glass" aria-pressed={showCleared} onClick={() => setShowCleared(!showCleared)}>
               <span className="text-emerald-300">━━</span> Cleared roads {showCleared ? 'on' : 'off'}
             </button>
@@ -574,7 +571,7 @@ export function ValleyMapModal({
             {/* Compact Legend */}
             <div className="rounded-xl p-2.5 bg-white/[0.03] border border-white/8 grid grid-cols-2 gap-y-1.5 gap-x-2 text-[10.5px] font-semibold text-[#cbd5e1]">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" /> You</span>
-              <span className="flex items-center gap-1.5"><span className={'w-2.5 h-2.5 rounded-full '+(area || run ? 'bg-amber-300' : 'bg-cyan-400')} />{area?'Job':run?'Lantern':'Order'}</span>
+              <span className="flex items-center gap-1.5"><span className={'w-2.5 h-2.5 rounded-full '+(area || run ? 'bg-amber-300' : 'bg-cyan-400')} />{area?'Job':run?'Crystal':'Order'}</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" /> Sell Pad</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rotate-45 bg-[#fde047]" /> Bonus Drift</span>
             </div>

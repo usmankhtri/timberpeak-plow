@@ -24,10 +24,11 @@ async function run(browser, target) {
   const lesson = target === 'lesson';
   const career = target === 'career';
   const fleet = target === 'fleet';
-  const build = banner ? 'crazygames-full' : lesson || career || fleet ? 'portal' : target;
+  const rush = target === 'rush';
+  const build = banner ? 'crazygames-full' : lesson || career || fleet || rush ? 'portal' : target;
   root = path.resolve(build === 'standalone' ? 'dist' : 'build/' + build);
   const url = 'http://127.0.0.1:' + server.address().port + '/game/';
-  const mobile = target === 'gamepix' || career;
+  const mobile = target === 'gamepix' || career || rush;
   const context = await browser.newContext({
     viewport: banner ? {width:1500,height:700} : mobile ? { width: 390, height: 844 } : { width: 960, height: 540 },
     hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block',
@@ -76,16 +77,46 @@ async function run(browser, target) {
   try {
     await page.goto(url);
     await page.waitForSelector('[data-start]');
-    if (target === 'standalone') await page.getByText('Sign In', { exact: true }).waitFor();
+    if (target === 'standalone') {
+      await page.getByText('Sign In', { exact: true }).click();
+      await page.getByRole('button',{name:'Sign in with Google'}).waitFor();
+      await page.getByText('Continue as guest').click();
+      assert.ok(await page.locator('[data-account]').evaluate(b=>b===document.activeElement));
+      await page.getByLabel('Leaderboard',{exact:true}).click();
+      await page.getByText('Snow',{exact:true}).click();
+      await page.getByText('Rankings unavailable.',{exact:false}).waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('[data-start]').waitFor();
+    }
     else assert.equal(await page.getByText('Sign In', { exact: true }).count(), 0);
-    if (career) await page.getByText('Timed Shift',{exact:true}).tap();
+    if (rush) await page.getByText('Powder Rush',{exact:true}).tap();
+    else if (career) await page.getByText('Timed Shift',{exact:true}).tap();
     else if (lesson) {
       await page.getByText('How to play').click();
       await page.getByText('Start guided drive').click();
     } else if (mobile) await page.locator('[data-start]').tap();
     else await page.locator('[data-start]').click();
     await state('playing');
-    if (fleet) {
+    if (rush) {
+      const touch=await context.newCDPSession(page);
+      const gas=await page.getByLabel('Drive Forward').boundingBox();
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:gas.x+gas.width/2,y:gas.y+gas.height/2}]});
+      await page.getByText(/Triple points/).first().waitFor({timeout:26000});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await page.getByLabel('Pause Game').tap();
+      const before=await page.locator('body').innerText();
+      await wait(1100);
+      assert.equal(await page.locator('body').innerText(),before);
+      await page.getByText('Resume',{exact:true}).tap();
+      await page.getByRole('dialog',{name:'Powder Rush results'}).waitFor({timeout:75000});
+      const first=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+      assert.ok(first.rushBest>=700);
+      assert.equal(first.cash,1000+Math.floor(first.rushBest/22));
+      await page.getByText('Retry',{exact:true}).tap();
+      await page.getByText('60s · 0 pts',{exact:true}).waitFor();
+      await page.reload();
+      await page.getByText('Best '+first.rushBest.toLocaleString('en-US'),{exact:true}).waitFor({state:'attached'});
+    } else if (fleet) {
       const read = () => page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
       const tap = text => page.getByText(text,{exact:true}).first().click();
       const label = text => page.getByLabel(text,{exact:true}).click();
@@ -331,12 +362,41 @@ async function run(browser, target) {
   }
 }
 
+async function embedded(browser) {
+  for(const [build,sizes] of [['gamepix',[[640,480]]],['poki',[[640,360],[836,470],[1031,580]]]]) {
+    root=path.resolve('build/'+build);
+    const page=await browser.newPage({viewport:{width:1150,height:700},hasTouch:true,isMobile:true});
+    try {
+      const url='http://127.0.0.1:'+server.address().port+'/game/';
+      await page.route('**/*',r=>r.request().url().startsWith(url) ? r.continue() : r.abort());
+      const [w,h]=sizes[0];
+      await page.setContent('<iframe width="'+w+'" height="'+h+'" src="'+url+'"></iframe>');
+      const frame=page.frameLocator('iframe');
+      await frame.getByText('Powder Rush',{exact:true}).tap();
+      await frame.getByLabel('Drive Forward').waitFor();
+      for(const [width,height] of sizes) {
+        await page.locator('iframe').evaluate((el,[w,h])=>{el.width=w;el.height=h},[width,height]);
+        await page.waitForTimeout(500);
+        const check=await frame.locator('.game-shell').evaluate(shell=>{
+          const {innerWidth:w,innerHeight:h}=shell.ownerDocument.defaultView;
+          const buttons=[...shell.querySelectorAll('button')].map(el=>el.getBoundingClientRect()).filter(r=>r.width);
+          const canvas=shell.querySelector('canvas').getBoundingClientRect();
+          return {w,h,fits:Math.abs(canvas.width-w)<2 && Math.abs(canvas.height-h)<2,
+            accessible:buttons.length>=6 && buttons.every(r=>r.left>=0 && r.top>=0 && r.right<=w && r.bottom<=h)};
+        });
+        assert.deepEqual(check,{w:width,h:height,fits:true,accessible:true});
+        console.log('PASS iframe',build,width,height);
+      }
+    } finally {await page.close()}
+  }
+}
+
 server.listen(0, '127.0.0.1', async () => {
   let browser;
   try {
     browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
     for (const target of process.argv.slice(2)) {
-      try { await run(browser, target); }
+      try { if(target==='embedded') await embedded(browser); else await run(browser,target); }
       catch (error) { console.error('FAIL', target, error); process.exitCode = 1; }
     }
   } finally {

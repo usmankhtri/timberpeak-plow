@@ -44,9 +44,16 @@ for (const target of targets) {
     const schema = JSON.parse(html.match(/application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(schema['@type'], 'VideoGame');
     check(new URL(schema.image).pathname.slice(1));
+    assert.ok(html.includes('property="og:image" content="'+schema.image+'"'));
+    assert.ok(html.includes('name="twitter:image" content="'+schema.image+'"'));
+    assert.ok(html.includes('content="'+schema.description+'"'));
+    assert.match(schema.description,/Powder Rush/);
+    assert.ok(read('robots.txt').includes('Sitemap: '+schema.url+'sitemap.xml'));
+    assert.ok(read('sitemap.xml').includes('<loc>'+schema.url+'</loc>'));
     for (const icon of JSON.parse(read('manifest.webmanifest')).icons) check(icon.src);
     for (const [, url] of read('sw.js').matchAll(/url:"([^"]+)"/g)) check(url);
   } else {
+    assert.ok(!files.some(f=>/robots\.txt|sitemap\.xml|g-logo|timberpeak-plow\.jpg/.test(f)));
     assert.doesNotMatch(html, /canonical|og:|ld\+json|webmanifest|registerSW/);
     assert.ok(!/firebase|googleapis|serviceWorker\s*\.\s*register|beforeinstallprompt/i.test(js), target + ' standalone code');
     assert.ok(!files.some(f => /sw\.js|workbox|webmanifest|registerSW|\.map$/i.test(f)));

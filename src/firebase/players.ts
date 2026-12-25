@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  orderBy,
   query,
   runTransaction,
   serverTimestamp,
@@ -289,10 +290,18 @@ export async function pushCloudProgress(
 
 export type LeaderboardSort = 'lifetimeCash' | 'rebirths' | 'bestScore' | 'totalSnowCleared';
 
-export async function fetchLeaderboard(sortBy: LeaderboardSort = 'lifetimeCash'): Promise<LeaderboardRow[]> {
+export async function fetchLeaderboard(sortBy: LeaderboardSort = 'lifetimeCash') {
   try {
-    const q = query(collection(db, 'leaderboard'), where('isPublic', '==', true), limit(50));
-    const snap = await getDocs(q);
+    const board = collection(db, 'leaderboard');
+    const visible = where('isPublic','==',true);
+    let sample = false;
+    // Apply ordering before the limit. Show an explicitly labeled sample
+    // if the host hasn't finished provisioning the composite indexes.
+    const snap = await getDocs(query(board,visible,orderBy(sortBy,'desc'),limit(25))).catch(error=>{
+      if(error?.code !== 'failed-precondition') throw error;
+      sample = true;
+      return getDocs(query(board,visible,limit(50)));
+    });
     const rows: LeaderboardRow[] = [];
     snap.forEach((d) => {
       const data = d.data();
@@ -312,7 +321,7 @@ export async function fetchLeaderboard(sortBy: LeaderboardSort = 'lifetimeCash')
       if (b.rebirths !== a.rebirths) return b.rebirths - a.rebirths;
       return b.lifetimeCash - a.lifetimeCash;
     });
-    return rows.slice(0, 25);
+    return { rows:rows.slice(0,25), sample, cached:snap.metadata.fromCache };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST);
   }

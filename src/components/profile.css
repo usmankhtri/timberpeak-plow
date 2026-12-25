@@ -1,0 +1,77 @@
+.driver-card {
+  display:flex;flex-direction:column;width:min(445px,100%);min-width:0;
+  max-height:calc(100cqh - 26px - var(--top) - var(--bottom));
+  background:#0b2033;color:#f6fbff;border-radius:22px;border:1px solid #38617b;
+  --pad:clamp(14px,3.4cqh,26px);box-shadow:0 20px 65px #010d1eba;
+  font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;overflow:hidden
+}
+.driver-card header,.board-card footer,.driver-field,.driver-card button {display:flex;align-items:center;gap:10px}
+.driver-card header {padding:calc(var(--pad)*.62) var(--pad);border-bottom:1px solid #254458}
+.driver-card header>svg {color:#ffc355;flex-shrink:0}
+.driver-card h2 {font-size:clamp(20px,3.5cqh,25px);font-weight:900;margin-right:auto;letter-spacing:-.03em}
+.driver-card button {min-height:44px;justify-content:center;border-radius:12px;font-weight:800;transition:background-color .15s}
+.driver-card button:disabled {opacity:.65;cursor:default}
+.driver-card header button,.driver-field button {background:#1b384f;min-width:44px}
+.driver-card button svg {width:19px;height:19px}
+.driver-card header button:hover,.driver-field button:hover,.driver-card nav button:hover {background:#2c5167}
+.driver-card .profile-scroll {overflow:auto;padding:var(--pad);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#55768f transparent;touch-action:pan-y}
+.driver-card p,.board-note {color:#bfdaea;font-size:14px;margin:14px 0 18px}
+.career-strip {display:flex;justify-content:space-around;text-align:center;gap:5px}
+.career-strip span {font-size:13px;color:#9ed2ea;flex:1}
+.career-strip span+span {border-left:1px solid #375467}
+.career-strip b {display:block;color:white;font-size:23px}
+.account-card .google-entry {color:#1f1f1f;background:white;border-radius:24px;width:100%;font:500 16px Arial,sans-serif;min-height:48px;border:1px solid #747775}
+.google-entry:hover {background:#edf4ff}
+.google-entry img {width:20px;height:auto}
+.account-card form {margin-top:14px}
+.account-card label {font-weight:700}
+.driver-field {margin-top:6px}
+.driver-field input {min-width:0;flex:1;background:#061423;border:1px solid #6591a7;border-radius:10px;height:46px;font-size:16px;padding:0 10px;user-select:text;touch-action:auto}
+.driver-field input:focus-visible {outline:2px solid #7beaff}
+.driver-field button {padding:0 15px}
+.account-card .primary,.driver-card .text-action {width:100%}
+.driver-card .text-action {color:#9ce8fa;margin-top:6px}
+.driver-card .text-action:hover {text-decoration:underline}
+.profile-status {color:#9ce8fa;text-align:center;font-size:14px}
+.profile-status.err {color:#ffbaa6}
+.profile-status.ok {color:#81f7ca}
+.board-card {width:min(570px,100%)}
+.board-card nav {display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:10px var(--pad) 0}
+.board-card nav button {color:#cfe1f2;font-size:14px}
+.board-card nav button[aria-pressed=true] {color:#092136;background:#90e1ff}
+.board-card .rankings {padding:0 var(--pad) 10px;min-height:0}
+.board-note {margin:13px 0;font-size:13px}
+.rankings ol {list-style:none}
+.rankings li {display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;align-items:center;gap:12px;min-height:50px;border-top:1px solid #28465a}
+.rankings li>span {background:#1b394e;display:grid;place-items:center;aspect-ratio:1;border-radius:10px;color:#cadce8;font-weight:bold}
+.rankings li:nth-child(-n+3)>span {color:#14202f;background:#ffc356}
+.rankings li:nth-child(2)>span {background:#d0e3ed}
+.rankings li:nth-child(3)>span {background:#f2a67f}
+.rankings li b,.board-card footer span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rankings small {color:#c0d5e5}
+.rankings strong {text-align:right;min-width:7em}
+.rankings .mine {color:#7af6ce}
+.board-card footer {justify-content:space-between;padding:13px var(--pad);background:#132f46}
+.board-card footer div {min-width:0}
+.board-card footer span {display:block;font-size:13px;color:#bcddf2}
+.board-card footer button {white-space:nowrap;font-size:14px}
+.a11y-high-contrast .driver-card {background:#001020;border-color:white}
+@container (max-height:480px) or (max-width:510px) {
+  .driver-card {font-size:14px;--pad:14px;border-radius:16px}
+  .driver-card header,.board-card footer {padding:6px 13px;gap:6px}
+  .driver-card p,.board-note {margin:7px 0 10px;font-size:13px}
+  .board-card nav {padding-top:5px}
+  .board-card nav button {font-size:12px}
+  .rankings li {min-height:42px;gap:6px;grid-template-columns:28px minmax(0,1fr) auto auto}
+  .rankings strong {min-width:0}
+  .account-card .profile-scroll {padding:10px 17px}
+  .account-card .text-action {margin:0}
+  .career-strip b {font-size:19px}
+}
+@container (max-width:430px) {
+  .rankings small {display:none}
+  .rankings li {grid-template-columns:28px minmax(0,1fr) auto;font-size:13px}
+  .board-card nav {padding-inline:5px}
+}
+
+.rankings:focus-visible {outline:3px solid #ffcb66;outline-offset:-3px}

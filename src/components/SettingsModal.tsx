@@ -200,7 +200,7 @@ export function SettingsModal({
           </>}
           {tab === 'Display' && <>
             {options('graphicsPreset','Graphics',PRESETS)}
-            {options('mood',snap.run ? 'Lighting after Lantern Run' : 'Lighting',MOODS)}
+            {options('mood',snap.run ? 'Lighting after Powder Rush' : 'Lighting',MOODS)}
             {toggle('fallingSnow','Falling snow')}
             {toggle('bloomEnabled','Light bloom')}
             {toggle('showSellArrow','Direction arrow')}

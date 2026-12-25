@@ -199,6 +199,7 @@ export interface SaveData {
   hauls?: number;
   guideDone?: boolean;
   lanternBest?: number;
+  rushBest?: number;
   saveVersion: number;
   cash: number;
   lifetimeCash: number;
@@ -255,8 +256,8 @@ export interface HudSnapshot {
   hopperQuote: number;
   siloQuote: number;
   lesson: import('./firstDrive').Lesson;
-  run: import('./firstDrive').Run | null;
-  lanternBest: number;
+  run: import('./rush').Run | null;
+  rushBest: number;
   phase: GamePhase;
   cash: number;
   lifetimeCash: number;
