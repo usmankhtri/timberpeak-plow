@@ -455,3 +455,17 @@ button.glass:active,.primary:active {transform:translateY(2px);box-shadow:none}
   .rush-score strong {font-size:27px}
   .rush-score h2 {margin-top:6px}
 }
+
+.install-slot {position:relative}
+.install-game,.install-help button {min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border-radius:14px;background:#ffba38;color:#081e31;font-size:14px;font-weight:850}
+.install-slot.compact .install-game {background:#0a233af2;color:#ffdc87;border:1px solid #ffce70b0}
+.install-game:hover {filter:brightness(1.12)}
+.install-help {background:#0b2033;color:#e7f7ff;font-size:14px;line-height:1.45;text-align:left;padding:14px;border:1px solid #5e8aa9;border-radius:16px;margin-top:8px}
+.install-help strong {display:flex;align-items:center;gap:7px;color:#ffdc87;margin-bottom:7px}
+.install-help button {width:100%;margin-top:9px}
+.compact .install-help {position:absolute;z-index:2;bottom:calc(100% + 6px);right:0;width:min(265px,47cqw);box-shadow:0 10px 32px #001328aa}
+@container (max-width:760px) {
+  .driver {flex-direction:column;align-items:end}
+  .install-game {font-size:12px}
+  .compact .install-help {font-size:12px;padding:10px;max-height:calc(100cqh - 165px);overflow:auto;touch-action:pan-y}
+}

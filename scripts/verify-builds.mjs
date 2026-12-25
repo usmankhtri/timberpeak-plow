@@ -63,7 +63,18 @@ for (const target of targets) {
     assert.match(schema.description,/Powder Rush/);
     assert.ok(read('robots.txt').includes('Sitemap: '+schema.url+'sitemap.xml'));
     assert.ok(read('sitemap.xml').includes('<loc>'+schema.url+'</loc>'));
-    for (const icon of JSON.parse(read('manifest.webmanifest')).icons) check(icon.src);
+    const manifest = JSON.parse(read('manifest.webmanifest'));
+    assert.equal(manifest.orientation, 'landscape');
+    for (const purpose of ['any', 'maskable']) {
+      for (const size of ['192x192', '512x512']) {
+        assert.ok(manifest.icons.some(i => i.purpose === purpose && i.sizes === size));
+      }
+    }
+    for (const shape of ['wide', 'narrow']) assert.ok(manifest.screenshots.some(s => s.form_factor === shape));
+    for (const image of [...manifest.icons, ...manifest.screenshots, ...manifest.shortcuts.flatMap(s => s.icons)]) check(image.src);
+    for (const shortcut of manifest.shortcuts) assert.equal(new URL(shortcut.url, schema.url).origin, new URL(schema.url).origin);
+    for (const name of ['apple-touch-icon.png', 'favicon-32x32.png', 'icon.svg', 'game-notices.txt', 'web-notices.txt']) check(name);
+    assert.doesNotMatch(read('sw.js'), /install-(desktop|touch)\.jpg",revision/);
     for (const [, url] of read('sw.js').matchAll(/url:"([^"]+)"/g)) check(url);
   } else {
     assert.ok(!files.some(f=>/robots\.txt|sitemap\.xml|g-logo|timberpeak-plow\.jpg/.test(f)));

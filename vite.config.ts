@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml|timberpeak-plow\.jpg)$/],
+          navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml|timberpeak-plow\.jpg|install-(desktop|touch)\.jpg)$/],
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         },
@@ -47,15 +47,25 @@ export default defineConfig(({ mode }) => {
           name: 'Timberpeak Plow',
           short_name: 'Timberpeak',
           description: 'Play Timberpeak Plow free in your browser. Clear snowy roads, unlock eight trucks and chase crystal combos in Powder Rush on mobile or desktop.',
-          theme_color: '#1b2632',
-          background_color: '#1b2632',
+          lang: 'en',
+          theme_color: '#081e31',
+          background_color: '#081e31',
           display: 'standalone',
           display_override: ['fullscreen', 'standalone'],
           orientation: 'landscape',
           start_url: './',
           scope: './',
           categories: ['games', 'simulation'],
+          screenshots: [
+            { src: 'install-desktop.jpg', sizes: '1280x720', type: 'image/jpeg', form_factor: 'wide', label: 'Driving through Timberpeak Valley' },
+            { src: 'install-touch.jpg', sizes: '896x414', type: 'image/jpeg', form_factor: 'narrow', label: 'Landscape driving with touch controls' },
+          ],
+          shortcuts: [
+            { name: 'Free drive', url: './?autostart=1', icons: [{ src: 'shortcut-96.png', sizes: '96x96', type: 'image/png' }] },
+            { name: 'Powder Rush', url: './?mode=rush', icons: [{ src: 'shortcut-96.png', sizes: '96x96', type: 'image/png' }] },
+          ],
           icons: [
+            { src: 'pwa-maskable-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
             {
               src: 'pwa-192x192.png',
               sizes: '192x192',

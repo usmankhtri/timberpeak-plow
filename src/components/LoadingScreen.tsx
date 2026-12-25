@@ -18,17 +18,29 @@ function word(name: string, offsets: number[]) {
 
 export function Crest() {
   return <svg viewBox="0 0 410 198" className="crest" role="img" aria-label="Timberpeak Plow" fill="#fff9e9" fillRule="evenodd">
-    <circle cx="236" cy="41" r="36" fill="#ffad29"/>
-    <path d="M30 81L135 36L153 46L202 6L259 54L281 37L375 81Z" fill="#102c42" stroke="#102c42" strokeWidth="6" strokeLinejoin="round"/>
-    <path d="M32 81L135 36L151 46L143 53L133 48L112 66L124 50L74 76Z M103 81L202 6L260 55L246 62L211 32L235 67L200 42L184 55L191 36L142 78L161 55Z M221 81L281 37L374 81L298 56L314 71L280 53L263 72L268 59Z"/>
-    <path d="M18 80L63 68L51 77ZM325 65L391 80L352 78Z" fill="#ffb429"/>
-    <g transform="translate(20 89) skewX(-10)">
+    <defs>
+      <linearGradient id="summit-ice" x2="0" y2="1">
+        <stop offset=".55" stopColor="#fffdf3"/><stop offset="1" stopColor="#b4ebff"/>
+      </linearGradient>
+      <linearGradient id="summit-sun" x2="0" y2="1">
+        <stop stopColor="#ffe765"/><stop offset="1" stopColor="#ff8a0b"/>
+      </linearGradient>
+    </defs>
+    <circle cx="244" cy="44" r="38" fill="url(#summit-sun)" stroke="#092340" strokeWidth="5"/>
+    <path fill="#092340" stroke="#092340" strokeWidth="6" strokeLinejoin="round"
+      d="M28 81 123 32l25 11 52-38 57 46 29-17 94 47Z"/>
+    <path fill="url(#summit-ice)" d="m33 80 90-48 24 12-14 10-10-9-26 22 9-16Zm59 0L200 5l58 47-15 10-32-32 14 28-27-17-19 22 10-26-38 34 7-13Z M228 80l58-46 94 47-70-24 11 14-35-24-8 16-5-6Z"/>
+    <path fill="#69caf7" d="m201 13 27 44-18-20 6 16-17-12-7 6Zm85 34 11 20-13-9-6 5ZM140 76l30-20-12 17Z"/>
+    <path fill="#ffb429" d="M16 81 64 67l-14 11ZM324 65l70 16-39-3Z"/>
+    <path fill="#092340" d="M15 84h389l-12 59H17L6 133Zm-9 59h400l-11 14-16 4-53 36H73l-51-36Z"/>
+    <g fill="url(#summit-ice)" transform="translate(20 89) skewX(-10)">
       {word('TIMBERPEAK', [0,40,57,105,146,184,227,268,304,348])}
     </g>
-    <g fill="#ffb429">
+    <g fill="url(#summit-sun)">
       <path d="M8 148H108L105 158H23ZM35 165H103L100 175H50ZM62 182H98L95 192H77Z M302 148H402L380 158H300ZM298 165H369L347 175H296ZM294 182H336L314 192H292Z"/>
       <g transform="translate(118 147) skewX(-10) scale(.95 1)">{word('PLOW',[0,41,79,122])}</g>
     </g>
+    <path fill="#0a2442" d="m55 147 10 0-7 12H48zm22 0h10l-7 12H70zm258 0h10l7 12h-10zm-22 0h10l7 12h-10z"/>
   </svg>;
 }
 

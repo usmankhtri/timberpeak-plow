@@ -184,6 +184,7 @@ function GameShell() {
 
     const params = new URLSearchParams(window.location.search);
     const autostart = __PLATFORM__ === 'standalone' && params.get('autostart') === '1';
+    const launchRush = __PLATFORM__ === 'standalone' && params.get('mode') === 'rush';
 
     const engine = new SnowplowGameEngine(
       mount,
@@ -202,6 +203,7 @@ function GameShell() {
       },
     );
     engineRef.current = engine;
+    if (launchRush && !autostart) engine.startShift(true, true, 'rush');
 
     return () => {
       engine.dispose();
@@ -437,7 +439,7 @@ function GameShell() {
         (__PLATFORM__ === 'crazygames-full' && snap.phase === 'paused' && snap.driveSeconds >= 45) ||
         (__PLATFORM__ === 'standalone' && !!import.meta.env.VITE_GAM_UNIT && !snap.run && snap.phase === 'summary')
       ) && <MenuBanner/>}
-      {__PLATFORM__ === 'standalone' && <OfflineIndicator />}
+      {__PLATFORM__ === 'standalone' && snap.phase === 'title' && <OfflineIndicator />}
     </main>
   );
 }

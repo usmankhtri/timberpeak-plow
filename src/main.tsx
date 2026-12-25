@@ -1,3 +1,4 @@
+import { watchInstallation } from './hooks/usePWAInstall';
 import { createRoot } from 'react-dom/client';
 import { LoadingScreen } from './components/LoadingScreen';
 import { initializePlatform } from './platform';
@@ -15,6 +16,8 @@ if (typeof window !== 'undefined') {
     }
   });
 }
+
+if (__PLATFORM__ === 'standalone') watchInstallation();
 
 const root = createRoot(document.getElementById('root')!);
 root.render(<main className="game-shell"><LoadingScreen progress={0} label="Opening Timberpeak Valley…"/></main>);
