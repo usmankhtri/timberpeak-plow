@@ -68,7 +68,7 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
     metalness: 0.02,
   });
   const windshieldMat = new THREE.MeshPhysicalMaterial({
-    color: 0x7cb8da,
+    color: 0x215575,
     roughness: 0.1,
     metalness: 0.14,
     clearcoat: 1.0,
@@ -394,18 +394,51 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
   }
 
   const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.52, 0.07), windshieldMat);
-  frontGlass.position.set(0, 1.75, 0.9);
+  frontGlass.position.set(0, 1.75, 1.012);
   frontGlass.rotation.x = -0.22;
   bodyTilt.add(frontGlass);
 
   const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.42, 0.07), windshieldMat);
-  rearGlass.position.set(0, 1.74, -0.52);
+  rearGlass.position.set(0, 1.74, -0.55);
   bodyTilt.add(rearGlass);
 
-  const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.44, 0.92), windshieldMat);
+  const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(2.004, 0.44, 0.92), windshieldMat);
   sideGlass.position.set(0, 1.74, 0.24);
   bodyTilt.add(sideGlass);
 
+  // Recessed window seals, steps, slatted bed extensions and reflectors.
+  const fittings = new THREE.InstancedMesh(new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial({roughness:.42,metalness:.39}),48);
+  let count=0;
+  function trim(x:number,y:number,z:number,w:number,h:number,d:number,color:number) {
+    fittings.setMatrixAt(count,new THREE.Matrix4().makeScale(w,h,d).setPosition(x,y,z));
+    fittings.setColorAt(count++,new THREE.Color(color));
+  }
+  const black=0x172836, silver=0x93a8b7;
+  for(const side of [-1,1]) {
+    trim(side*.978,1.74,.24,.04,.54,1.04,black);
+    trim(side*1.012,1.4,-1.22,.05,.115,1.52,silver);
+    trim(side*1.044,1.39,-1.87,.025,.08,.16,0xff7d25);
+    trim(side*.97,1.37,-.077,.14,.062,.22,black);
+    trim(side*.865,1.76,1.015,.097,.57,.079,black);
+    trim(side*1.04,.5,.1,.29,.055,.94,black);
+    for(let k=0;k<4;k++) trim(side*1.04,.534,-.22+k*.208,.25,.018,.043,silver);
+  }
+  trim(0,1.48,1.083,1.74,.07,.07,black);
+  trim(0,2.01,.966,1.76,.075,.09,black);
+  const baseCount=count;
+  for(const side of [-1,1]) {
+    for(let j=0;j<3;j++) trim(side*.937,1.75,-1.99+j*.71,.075,.54,.085,black);
+    for(let j=0;j<2;j++) trim(side*.956,1.68+j*.206,-1.26,.075,.136,1.86,silver);
+  }
+  const largeCount=count;
+  for(const side of [-1,1]) {
+    trim(side*.89,2.06,-1.06,.102,.085,1.69,black);
+    trim(side*.88,1.78,-1.97,.08,.36,.11,0x72deff);
+  }
+  fittings.computeBoundingSphere();
+  fittings.count=baseCount;
+  bodyTilt.add(fittings);
   // Dynamic soft snow accumulation caps on roof, hood & bumper (builds up in storms!)
   const truckSnowMat = new THREE.MeshStandardMaterial({
     color: 0xedf5fc,
@@ -559,6 +592,7 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
   hubGeo.rotateZ(Math.PI / 2);
   const lugGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.46, 6);
   lugGeo.rotateZ(Math.PI / 2);
+  const treadGeo = new THREE.BoxGeometry(.428,.072,.078);
   const wheelMeshes: THREE.Mesh[] = [];
   const frontWheelPivots: THREE.Group[] = [];
 
@@ -573,12 +607,18 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
     tire.castShadow = true;
     const hub = new THREE.Mesh(hubGeo, creamTrim);
     tire.add(hub);
-    for (let li = 0; li < 5; li++) {
-      const a = (li / 5) * Math.PI * 2;
-      const lug = new THREE.Mesh(lugGeo, chromeSteel);
-      lug.position.set(0, Math.sin(a) * 0.145, Math.cos(a) * 0.145);
-      tire.add(lug);
+    const bolts = new THREE.InstancedMesh(lugGeo,darkSteel,6);
+    const blocks = new THREE.InstancedMesh(treadGeo,rubber,20);
+    const m = new THREE.Matrix4();
+    for(let i=0;i<6;i++) {
+      const a=i*Math.PI/3;
+      bolts.setMatrixAt(i,m.makeTranslation(0,Math.sin(a)*.157,Math.cos(a)*.157));
     }
+    for(let i=0;i<20;i++) {
+      const a=i*Math.PI/10;
+      blocks.setMatrixAt(i,m.makeRotationX(a).setPosition(0,.493*Math.cos(a),.493*Math.sin(a)));
+    }
+    tire.add(bolts,blocks);
     wheelMeshes.push(tire);
     if (isFront) {
       const pivot = new THREE.Group();
@@ -642,7 +682,7 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
   bladeMeshGroup.add(bladeCurved);
 
   const stripePlate = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.26, 0.06), bladeStripeMat);
-  stripePlate.position.set(0, 0.36, 0.13);
+  stripePlate.position.set(0, 0.36, 0.263);
   stripePlate.rotation.x = -0.24;
   bladeMeshGroup.add(stripePlate);
 
@@ -716,6 +756,7 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
     activeBodyHex = bodyHex;
     activeTrimHex = trimHex;
     activeBladeScaleX = bladeScaleX;
+    fittings.count = bladeScaleX > 1.3 ? count : bladeScaleX > 1.15 ? largeCount : baseCount;
     bladeMeshGroup.scale.set(activeBladeScaleX * (1 + lastBladeLevel * 0.24), 1 + lastBladeLevel * 0.04, 1);
     applyPaint(rebirths);
   };
@@ -751,6 +792,34 @@ export function buildSnowplowTruck(textures: ProceduralTextures): TruckRig {
     setUpgrades,
     setRigPreset,
   };
+}
+
+// Group opaque box details within each static building to retain per-building
+// frustum culling. Materials, UVs and shadow flags stay independent.
+function batchChaletDetails(group:THREE.Group) {
+  const buckets=new Map<string,THREE.Mesh<THREE.BoxGeometry,THREE.Material>[]>();
+  for (const child of group.children) {
+    if (!(child instanceof THREE.Mesh) || !(child.geometry instanceof THREE.BoxGeometry) ||
+        child.children.length || Array.isArray(child.material) || child.material.transparent) continue;
+    const key=child.material.uuid+'-'+child.castShadow+'-'+child.receiveShadow;
+    if (!buckets.has(key)) buckets.set(key,[]);
+    buckets.get(key)!.push(child);
+  }
+  let cube:THREE.BoxGeometry | undefined;
+  for (const items of buckets.values()) {
+    if (items.length<3) continue;
+    const first=items[0];
+    const batch=new THREE.InstancedMesh(cube ??= new THREE.BoxGeometry(),first.material,items.length);
+    batch.castShadow=first.castShadow;
+    batch.receiveShadow=first.receiveShadow;
+    items.forEach((part,i)=>{
+      const {width,height,depth}=part.geometry.parameters;
+      part.updateMatrix();
+      batch.setMatrixAt(i,part.matrix.scale(new THREE.Vector3(width,height,depth)));
+      group.remove(part);
+    });
+    group.add(batch);
+  }
 }
 
 export function buildChalet(bp: BuildingBlueprint, textures: ProceduralTextures): THREE.Group {
@@ -986,6 +1055,7 @@ export function buildChalet(bp: BuildingBlueprint, textures: ProceduralTextures)
     group.add(scope);
   }
 
+  batchChaletDetails(group);
   return group;
 }
 

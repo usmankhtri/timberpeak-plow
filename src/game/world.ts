@@ -1,3 +1,4 @@
+import { depotDetails } from './depot';
 import * as THREE from 'three';
 import {
   BUILDINGS,
@@ -539,6 +540,7 @@ export function buildTownWorld(textures: ProceduralTextures): TownWorld {
   root.add(siloTower);
 
   // 7. Distinct Grounded Utility Station Pads + overhead gantry arches & bollards
+  root.add(depotDetails());
   const sellPad = buildZonePad(0x10b981, SELL_ZONE.radius - 0.5);
   sellPad.group.position.set(SELL_ZONE.x, 0.04, SELL_ZONE.z);
   root.add(sellPad.group);
@@ -603,9 +605,9 @@ export function buildTownWorld(textures: ProceduralTextures): TownWorld {
 
   const signSpecs: Array<{ x: number; y: number; z: number; label: string; bg: string; border: string; text: string }> = [
     { x: SELL_ZONE.x, y: 5.9, z: SELL_ZONE.z, label: 'SELL SNOW', bg: 'rgba(6, 42, 31, 0.94)', border: '#10b981', text: '#ecfdf5' },
-    { x: SILO_ZONE.x, y: 4.1, z: SILO_ZONE.z, label: 'SILO', bg: 'rgba(42, 28, 8, 0.94)', border: '#f59e0b', text: '#fef3c7' },
-    { x: UPGRADE_ZONE.x, y: 4.1, z: UPGRADE_ZONE.z, label: 'UPGRADES', bg: 'rgba(45, 22, 8, 0.94)', border: '#f97316', text: '#ffedd5' },
-    { x: SHOP_ZONE.x, y: 4.2, z: SHOP_ZONE.z, label: 'TRUCKS', bg: 'rgba(10, 32, 52, 0.94)', border: '#0ea5e9', text: '#e0f2fe' },
+    { x: SILO_ZONE.x, y: 6.35, z: SILO_ZONE.z, label: 'SILO', bg: 'rgba(42, 28, 8, 0.94)', border: '#f59e0b', text: '#fef3c7' },
+    { x: UPGRADE_ZONE.x, y: 5.3, z: UPGRADE_ZONE.z, label: 'UPGRADES', bg: 'rgba(45, 22, 8, 0.94)', border: '#f97316', text: '#ffedd5' },
+    { x: SHOP_ZONE.x, y: 5.2, z: SHOP_ZONE.z, label: 'TRUCKS', bg: 'rgba(10, 32, 52, 0.94)', border: '#0ea5e9', text: '#e0f2fe' },
     { x: REBIRTH_ZONE.x, y: 5.9, z: REBIRTH_ZONE.z, label: 'REBIRTH', bg: 'rgba(38, 16, 62, 0.95)', border: '#fbbf24', text: '#fef08a' },
   ];
   for (const s of signSpecs) {
